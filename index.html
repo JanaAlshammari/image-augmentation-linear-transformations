@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MATH-304: Linear Transformations of an Image</title>
+<style>
+  /* ---------- One color per transformation, used everywhere ---------- */
+  :root {
+    --rot: #7c3aed;     /* rotation  = violet  */
+    --scl: #10b981;     /* scaling   = emerald */
+    --shr: #f59e0b;     /* shear     = amber   */
+    --flip: #ec4899;    /* flips     = pink    */
+    --blue: #2563eb;    /* the final matrix A, focus, active toggles */
+    --text: #1e293b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    padding: 12px 20px 40px;
+    min-height: 100vh;
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%) fixed;
+  }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+  h3 { font-size: 16px; font-weight: 600; margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .bad { color: var(--danger); }
+  .ok { color: #15803d; }
+
+  /* ---------- Header ---------- */
+  header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--blue), var(--rot));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline { margin: 1px 0 0; color: var(--muted); font-size: 15px; }
+
+  /* ---------- "What is this?" intro card (collapsible) ---------- */
+  .card.intro { padding: 0; margin-bottom: 8px; }
+  .intro summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+                   padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .intro summary::-webkit-details-marker { display: none; }
+  .intro summary::before { content: "\25B8"; color: var(--blue); font-size: 12px; transition: transform 0.15s; }
+  .intro[open] summary::before { transform: rotate(90deg); }
+  .intro summary .muted { font-weight: 400; font-size: 13px; }
+  .introSteps { list-style: none; margin: 0; padding: 2px 16px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .introSteps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+  .introSteps .ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+  .introSteps .ico svg { width: 18px; height: 18px; }
+  .introSteps b { color: var(--text); }
+  .introFoot { margin: 8px 16px 0; padding: 6px 0 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) { .introSteps { grid-template-columns: 1fr; gap: 8px; } }
+
+  /* ---------- (?) help icons; the text is shown in one floating box (#helpTip) ---------- */
+  .help { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0;
+          margin: 0 0 0 4px; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff; color: var(--muted);
+          font: 600 10.5px/1 system-ui, "Segoe UI", Arial, sans-serif; cursor: help; vertical-align: middle; }
+  .help:hover, .help[aria-expanded="true"] { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+  .helpTip { position: fixed; z-index: 50; max-width: 290px; background: #fff; color: var(--text);
+             font: 13px/1.5 system-ui, "Segoe UI", Arial, sans-serif; padding: 9px 12px; border-radius: 10px;
+             box-shadow: 0 10px 30px rgba(30, 27, 75, 0.2); border: 1px solid #e0e7ff; pointer-events: none; }
+  .helpTip .mono { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; background: #f1f5f9; padding: 0 3px; border-radius: 4px; white-space: nowrap; }
+  .lab { display: inline-flex; align-items: center; white-space: nowrap; min-width: 0; }
+  /* toolbar fields: a small label (with its (?)) above the control */
+  .field { display: flex; flex-direction: column; gap: 2px; }
+  .fieldLabel { display: flex; align-items: center; font-size: 12px; color: var(--muted); line-height: 16px; }
+  .field select { font-size: 13.5px; padding: 3px 4px; }
+  .field .seg label { padding: 3px 7px; font-size: 13px; }
+  footer.foot { margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+  .tests { font-size: 12px; color: var(--muted); cursor: help; }
+  .headRight { display: flex; align-items: center; gap: 10px; }
+
+  /* ---------- Main screen: left 60%, right 40% ---------- */
+  .main { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+  .left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(76, 29, 149, 0.07);
+    padding: 14px 16px;
+    min-width: 0;
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    font: inherit;
+    font-size: 15px;
+    padding: 6px 14px;
+    border-radius: 9px;
+    border: 1px solid #d6dae1;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f8fafc; }
+  .btn.primary { border-color: transparent; color: #fff; background: linear-gradient(90deg, var(--blue), var(--rot)); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { font-size: 13px; padding: 3px 10px; }
+  select, input[type=number] {
+    font: inherit;
+    font-size: 15px;
+    padding: 5px 8px;
+    border: 1px solid #d6dae1;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text);
+  }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* ---------- Segmented toggle (radio buttons) ---------- */
+  .seg { display: inline-flex; border: 1px solid #d6dae1; border-radius: 9px; overflow: hidden; background: #fff; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { padding: 4px 11px; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .seg input:checked + label { background: var(--blue); color: #fff; }
+  .seg input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar { display: flex; align-items: flex-end; gap: 8px; padding: 6px 12px 7px; }
+  .toolbar .btn { padding: 5px 10px; font-size: 14px; }
+  .toolbar > .info { margin-bottom: 7px; }
+  .toolbar > .msg { align-self: center; margin-top: 16px; white-space: normal; line-height: 1.25; max-height: 2.5em; }
+  .toolbar input[type=file] { display: none; }
+  .msg { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Images (canvas is 400 x 400, shown smaller on short windows) ---------- */
+  .stage { display: flex; justify-content: center; gap: 24px; }
+  .stage figure { margin: 0; min-width: 0; position: relative; }
+  .stage canvas {
+    display: block;
+    border-radius: 10px;
+    background: #000;
+    cursor: crosshair;
+    width: clamp(180px, calc(100vh - 446px), 320px);
+    height: clamp(180px, calc(100vh - 446px), 320px);
+  }
+  figcaption { text-align: center; font-size: 14px; color: var(--muted); margin-top: 5px;
+               max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  figcaption b { color: var(--text); font-weight: 600; }
+
+  /* ---------- Sliders: two columns, colored per transformation ---------- */
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .control { display: grid; grid-template-columns: 116px 1fr 50px; align-items: center; gap: 8px; height: 32px; }
+  .control label { font-size: 15px; font-weight: 600; }
+  .readout { font-family: Consolas, "Courier New", monospace; font-size: 15px; text-align: right; }
+  /* Slider: the track is filled with the transformation color up to the thumb (--fill is set in JS). */
+  .control input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    accent-color: var(--c);
+    background: linear-gradient(to right, var(--c) 0%, var(--c) var(--fill, 50%), #e2e8f0 var(--fill, 50%), #e2e8f0 100%);
+  }
+  .control input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--c); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); cursor: pointer;
+  }
+  .control input[type=range]::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--c); cursor: pointer;
+  }
+  .rot { --c: var(--rot); }  .rot label { color: var(--rot); }
+  .scl { --c: var(--scl); }  .scl label { color: var(--scl); }
+  .shr { --c: var(--shr); }  .shr label { color: var(--shr); }
+
+  .actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .spacer { flex: 1; }
+  /* Reflection select: pink like the letter F */
+  .reflLabel { font-size: 15px; font-weight: 600; color: var(--flip); white-space: nowrap; }
+  #reflection { flex: 1; min-width: 0; font-size: 14px; border-color: #f9a8d4; color: #9d174d; }
+  .reflNote { margin-top: 3px; font-size: 13px; font-weight: 600; color: #be185d; }
+
+  /* toggle switch made from a checkbox */
+  .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .switch input { position: absolute; opacity: 0; }
+  .switch .track { width: 32px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background 0.15s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+  .switch input:checked + .track { background: var(--scl); }
+  .switch input:checked + .track::after { left: 16px; }
+  .switch input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .orderRow { display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 42px; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.3; white-space: nowrap; }
+  .hint table.mat { font-size: 11px; }
+  .hint table.mat td { padding: 0 3px; }
+
+  /* ---------- Matrices with thin brackets; tinted per transformation ---------- */
+  table.mat {
+    display: inline-table;
+    vertical-align: middle;
+    border-collapse: separate;
+    border-left: 2px solid #475569;
+    border-right: 2px solid #475569;
+    border-radius: 5px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 15px;
+  }
+  table.mat td { padding: 0 5px; text-align: right; }
+  .matBox { display: inline-block; vertical-align: middle; text-align: center; margin: 1px 2px; }
+  .matBox .cap { font-size: 12px; font-weight: 600; }
+  .tint-R table.mat { border-color: var(--rot);  background: #f5f3ff; }
+  .tint-S table.mat { border-color: var(--scl);  background: #ecfdf5; }
+  .tint-H table.mat { border-color: var(--shr);  background: #fffbeb; }
+  .tint-F table.mat { border-color: var(--flip); background: #fdf2f8; }
+  .tint-A table.mat { border-color: var(--blue); }
+  .L-R { color: var(--rot); }  .L-S { color: var(--scl); }  .L-H { color: var(--shr); }  .L-F { color: var(--flip); }  .L-A { color: var(--blue); }
+
+  /* ---------- The final matrix A (blue accent border) ---------- */
+  .abox { border: 2px solid var(--blue); border-radius: 12px; padding: 8px 12px; background: #f8fbff; }
+  .formulaRow { display: flex; align-items: center; gap: 10px; }
+  .formula { font-size: 20px; font-weight: 700; font-family: Consolas, "Courier New", monospace; }
+  .factors { margin-top: 4px; font-size: 13px; }
+  .factors table.mat { font-size: 12px; }
+  .detRow { margin-top: 4px; display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 26px; }
+  .detchip { border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; white-space: nowrap; font-family: Consolas, "Courier New", monospace; }
+  .detchip.pos  { background: #dcfce7; color: #166534; }
+  .detchip.neg  { background: #fce7f3; color: #be185d; }
+  .detchip.zero { background: var(--danger); color: #fff; }
+  .warnText { color: var(--danger); font-weight: 700; }
+
+  /* ---------- Image matrix table ---------- */
+  /* The right column is as tall as the window; the matrix card takes what the A card leaves. */
+  .right { display: flex; flex-direction: column; gap: 12px; height: calc(100vh - 128px); min-height: 500px; min-width: 0; }
+  .matrixCard { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px; }
+  .tableHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tableHead h3 { white-space: nowrap; margin-right: 4px; }
+  .tableHead select { font-size: 14px; padding: 2px 6px; }
+  .seg.compact label { padding: 2px 9px; font-size: 13px; }
+  .legendRow { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend { display: inline-block; width: 90px; height: 6px; border-radius: 3px; }
+  .tableLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; }
+  /* The table is sized in JS (--cell, --gap, --font) so that all N x N cells fit: no scrollbars. */
+  .tableBox { flex: 1; min-height: 0; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
+  table.pixels { border-collapse: separate; border-spacing: 2px; font-family: Consolas, "Courier New", monospace; margin: 0 auto; }
+  table.pixels td { text-align: center; padding: 0; border-radius: 4px; }
+  table.pixels.fit { border-spacing: var(--gap, 1px); }
+  table.pixels.fit td { width: var(--cell); min-width: var(--cell); max-width: var(--cell); height: var(--cell);
+                        font-size: var(--font); line-height: 1; overflow: hidden; border-radius: var(--radius, 3px); }
+  .cellTip { position: fixed; z-index: 20; background: #1e293b; color: #fff; font-size: 12px; padding: 4px 8px;
+             border-radius: 6px; pointer-events: none; white-space: nowrap; }
+  /* (i) icon with a tooltip */
+  .info { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+          width: 18px; height: 18px; border-radius: 50%; border: 1px solid #cbd5e1; color: var(--muted);
+          font: italic 600 12px Georgia, serif; cursor: help; }
+  .info .infoTip { display: none; position: absolute; top: 24px; right: -8px; width: 300px; z-index: 30;
+                   background: #fff; color: var(--text); font: 13px/1.45 system-ui, "Segoe UI", Arial, sans-serif;
+                   padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 30px rgba(30, 27, 75, 0.2); }
+  .info:hover .infoTip, .info:focus .infoTip { display: block; }
+
+  /* Expand: a full-window view; --cell and --font are set in JS from the window size and the zoom slider */
+  dialog { border: none; border-radius: 16px; padding: 14px 18px; box-shadow: 0 20px 60px rgba(30, 27, 75, 0.3);
+           width: calc(100vw - 24px); height: calc(100vh - 24px); max-width: none; max-height: none; }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(30, 27, 75, 0.35); }
+  .dialogHead { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .dialogHead h2 { font-size: 17px; }
+  .dialogBody { flex: 1; min-height: 0; overflow: auto; }
+
+  /* Pixel inspector */
+  .hl { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1px #0f172a, inset 0 0 0 1px #0f172a;
+        pointer-events: none; border-radius: 2px; }
+  .inspector { position: fixed; z-index: 10; background: #fff; border-radius: 12px; padding: 10px 12px;
+               box-shadow: 0 10px 30px rgba(30, 27, 75, 0.25); font-size: 13px; pointer-events: none; }
+  table.pixels.insp { margin: 6px 0; }
+  table.pixels.insp td { min-width: 34px; height: 22px; font-size: 12px; border-radius: 3px; }
+
+  /* ---------- Below the fold ---------- */
+  .below { margin-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+  /* Random augment card */
+  .augHead { display: flex; align-items: center; gap: 10px; }
+  .augHead h2 { margin: 0; }
+  .augHead .info .infoTip { left: -8px; right: auto; }
+  .augSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
+  .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
+  @media (max-width: 900px) { .gallery { grid-template-columns: repeat(3, 1fr); } }
+  .thumb { position: relative; cursor: pointer; border-radius: 12px; padding: 6px; border: 2px solid transparent; }
+  .thumb:hover { background: #f8fafc; }
+  .thumb.selected { border-color: var(--blue); background: #f8fbff; }
+  .thumb canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; background: #000; }
+  .badge { position: absolute; top: 12px; left: 12px; min-width: 22px; height: 22px; border-radius: 999px; padding: 0 6px;
+           background: rgba(255, 255, 255, 0.92); color: var(--text); font-size: 13px; font-weight: 700;
+           display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; justify-content: center; }
+  .pill { font-size: 14px; padding: 3px 11px; border-radius: 999px; white-space: nowrap; }
+  .pill.R { background: #f5f3ff; color: #6d28d9; }
+  .pill.S { background: #ecfdf5; color: #047857; }
+  .pill.H { background: #fffbeb; color: #b45309; }
+  .pill.F { background: #fdf2f8; color: #be185d; }
+  .thumbTip { position: fixed; z-index: 25; background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 14px;
+              line-height: 1.6; box-shadow: 0 12px 34px rgba(30, 27, 75, 0.22); pointer-events: none; }
+  .thumbTip .k { color: var(--muted); }
+  .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 40; background: #1e293b; color: #fff;
+           padding: 8px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+  /* origin "+" drawn on top of the picture (not into its pixels) */
+  .canvasBox { position: relative; }
+  .originMark { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none;
+                background: linear-gradient(#e11d48, #e11d48) center / 3px 100% no-repeat, linear-gradient(#e11d48, #e11d48) center / 100% 3px no-repeat;
+                filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+  canvas.pixelated { image-rendering: pixelated; }
+  .fname { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  details.card summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+  .tools { display: grid; grid-template-columns: auto 1fr; gap: 28px; margin-top: 14px; }
+  .tools canvas.plane { border: 1px solid var(--line); border-radius: 10px; }
+  .planeRow { display: flex; gap: 14px; align-items: flex-start; }
+  .planeInfo { font-size: 14px; width: 210px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+  .steps { font-family: Consolas, "Courier New", monospace; font-size: 14px; color: var(--muted); }
+  .exampleBtns { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  #exampleNote { font-size: 14px; margin-top: 8px; }
+  .compare { grid-column: 1 / 3; border-top: 1px solid var(--line); padding-top: 14px; }
+  .compareRow { display: flex; gap: 40px; }
+  .compareRow figure { margin: 0; }
+  .compareRow canvas { display: block; width: 220px; height: 220px; border-radius: 10px; background: #000; }
+  .compareRow figcaption { max-width: none; text-align: left; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Linear Transformations of an Image</h1>
+    <p class="tagline">A simulation of how image data augmentation creates new training images for machine learning</p>
+  </div>
+  <div class="headRight">
+    <span id="testStatus" class="tests"></span>
+    <button class="btn" id="resetBtn">Reset</button>
+    <button class="btn primary" id="augmentBtn">Random augment</button>
+    <button type="button" class="help" aria-label="Help: Random augment" data-help="Creates 6 random variations of the same image, like a data augmentation step before training a CNN.">?</button>
+  </div>
+</header>
+
+<!-- Short introduction: open on the first visit, remembers when it was closed -->
+<details class="card intro" id="intro" open>
+  <summary>What is this? <span class="muted">How the computer sees an image, in 3 steps</span></summary>
+  <ol class="introSteps">
+    <li><span class="ico" style="background:#eff6ff;color:var(--blue)"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="4.5" height="4.5" rx="1"/><rect x="6.75" y="1" width="4.5" height="4.5" rx="1" opacity=".55"/><rect x="12.5" y="1" width="4.5" height="4.5" rx="1"/>
+        <rect x="1" y="6.75" width="4.5" height="4.5" rx="1" opacity=".55"/><rect x="6.75" y="6.75" width="4.5" height="4.5" rx="1"/><rect x="12.5" y="6.75" width="4.5" height="4.5" rx="1" opacity=".55"/>
+        <rect x="1" y="12.5" width="4.5" height="4.5" rx="1"/><rect x="6.75" y="12.5" width="4.5" height="4.5" rx="1" opacity=".55"/><rect x="12.5" y="12.5" width="4.5" height="4.5" rx="1"/></svg></span>
+      <span><b>1.</b> Pick an image. To the computer it is a matrix of numbers (see the Image matrix).</span></li>
+    <li><span class="ico" style="background:#f5f3ff;color:var(--rot)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="7" width="8" height="8" rx="1" opacity=".45"/><path d="M8 3.5 L15 2 L16.5 9 L9.5 10.5 Z"/></svg></span>
+      <span><b>2.</b> Choose a transformation: rotation, scaling, shear or reflection. Each is a 2x2 matrix, and T(x) = Ax moves every pixel.</span></li>
+    <li><span class="ico" style="background:#ecfdf5;color:var(--scl)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <rect x="1.5" y="5" width="7" height="7" rx="1"/><rect x="9.5" y="2" width="7" height="7" rx="1" opacity=".55"/><path d="M9 13.5 l2.2 2.2 L16 11"/></svg></span>
+      <span><b>3.</b> The result is a new training image with the same label. A CNN trained on many such variations learns to recognize an object even when it is turned, stretched or flipped.</span></li>
+  </ol>
+  <p class="introFoot">Built for MATH-304: Linear Transformations and Change of Basis.</p>
+</details>
+
+<div class="main">
+
+  <!-- ================= LEFT: toolbar, images, controls ================= -->
+  <div class="left">
+    <div class="card toolbar">
+      <label class="btn" for="fileInput">Upload image</label>
+      <input type="file" id="fileInput" accept="image/*">
+      <button class="btn" id="sampleBtn">Sample "F"</button>
+      <div class="field">
+        <span class="fieldLabel"><label for="qualitySelect">Display quality</label><button type="button" class="help" aria-label="Help: Display quality" data-help="How many pixels the picture has. At 16 or 32 you can see that the image really is a matrix.">?</button></span>
+        <select id="qualitySelect">
+          <option value="16">16 px (16 x 16)</option>
+          <option value="32">32 px (32 x 32)</option>
+          <option value="64">64 px (64 x 64)</option>
+          <option value="128">128 px (128 x 128)</option>
+          <option value="256">256 px (256 x 256)</option>
+          <option value="400">400 px (400 x 400)</option>
+          <option value="600" selected>600 px (600 x 600)</option>
+          <option value="800">800 px (800 x 800)</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="fieldLabel" id="samplingLabel">Pixel sampling<button type="button" class="help" aria-label="Help: Pixel sampling" data-help="After a transformation a new pixel falls between old pixels. Nearest copies the closest one (sharp but jagged). Bilinear blends the four neighbors (smooth but slightly blurry). Most visible at low display quality.">?</button></span>
+        <div class="seg" role="radiogroup" aria-labelledby="samplingLabel">
+          <input type="radio" name="method" id="mNearest" value="nearest"><label for="mNearest">Blocky (nearest)</label>
+          <input type="radio" name="method" id="mBilinear" value="bilinear" checked><label for="mBilinear">Smooth (bilinear)</label>
+        </div>
+      </div>
+      <span id="imageMsg" class="msg"></span>
+      <span id="imageInfo" class="info" tabindex="0" hidden>i<span class="infoTip" id="imageInfoTip"></span></span>
+    </div>
+
+    <div class="card stage">
+      <figure>
+        <div class="canvasBox">
+          <canvas id="originalCanvas" width="600" height="600"></canvas>
+          <span class="originMark"></span>
+          <div class="hl" id="hlOriginal" hidden></div>
+        </div>
+        <figcaption><b>Original</b> <span id="origName" class="fname"></span> <span id="origSize"></span></figcaption>
+      </figure>
+      <figure>
+        <div class="canvasBox">
+          <canvas id="transformedCanvas" width="600" height="600"></canvas>
+          <span class="originMark"></span>
+          <div class="hl" id="hlTransformed" hidden></div>
+        </div>
+        <figcaption><b>Transformed</b> T(x) = Ax <span class="small">(+ = origin)</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="card">
+      <div class="sliders">
+        <div class="control rot">
+          <span class="lab"><label for="theta">Rotation &theta;</label><button type="button" class="help" aria-label="Help: Rotation" data-help="Turns the image around its center. Matrix [[cos, -sin],[sin, cos]]. Used in augmentation to make a model robust to tilted photos.">?</button></span>
+          <input type="range" id="theta" min="-180" max="180" step="0.1" value="0">
+          <span class="readout" id="thetaOut"></span>
+        </div>
+        <div class="control shr">
+          <span class="lab"><label for="shear">Shear k</label><button type="button" class="help" aria-label="Help: Shear" data-help="Slides rows sideways, like pushing the top of a square. Matrix [[1, k],[0, 1]].">?</button></span>
+          <input type="range" id="shear" min="-3" max="3" step="0.01" value="0">
+          <span class="readout" id="shearOut"></span>
+        </div>
+        <div class="control scl">
+          <span class="lab"><label for="kx" id="kxLabel">Scale k</label><button type="button" class="help" aria-label="Help: Scale" data-help="Makes the image bigger or smaller. At 0 the image collapses to a point, det A = 0, and the transformation cannot be undone.">?</button></span>
+          <input type="range" id="kx" min="0" max="2" step="0.01" value="1">
+          <span class="readout" id="kxOut"></span>
+        </div>
+        <div class="control scl" id="kyRow" hidden>
+          <span class="lab"><label for="ky">Scale ky</label><button type="button" class="help" aria-label="Help: Scale ky" data-help="Makes the image bigger or smaller. At 0 the image collapses to a point, det A = 0, and the transformation cannot be undone.">?</button></span>
+          <input type="range" id="ky" min="0" max="2" step="0.01" value="1">
+          <span class="readout" id="kyOut"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="lab"><label for="reflection" class="reflLabel">Reflection</label><button type="button" class="help" aria-label="Help: Reflection" data-help="Mirrors the image. Through the x1-axis flips top and bottom, through the x2-axis flips left and right, through the origin is the same as rotating 180 degrees.">?</button></span>
+        <select id="reflection">
+          <option value="none" selected>None</option>
+          <option value="x1">Through the x1-axis: [[1,0],[0,-1]] (flips top and bottom)</option>
+          <option value="x2">Through the x2-axis: [[-1,0],[0,1]] (flips left and right)</option>
+          <option value="yx">Through the line y = x: [[0,1],[1,0]]</option>
+          <option value="origin">Through the origin: [[-1,0],[0,-1]] (same as rotating by 180 degrees)</option>
+        </select>
+        <label class="switch"><input type="checkbox" id="separate"><span class="track"></span>Separate kx and ky</label><button type="button" class="help" aria-label="Help: Separate kx and ky" data-help="Stretch width and height by different amounts.">?</button>
+      </div>
+      <div class="orderRow">
+        <span class="lab"><label for="order" class="muted" style="font-size:15px">Order</label><button type="button" class="help" aria-label="Help: Order" data-help="Matrix multiplication is not commutative: rotating then shearing is not the same as shearing then rotating. Uniform scaling does not change this.">?</button></span>
+        <select id="order">
+          <option value="RSH" selected>Rotate, Scale, Shear</option>
+          <option value="HSR">Shear, Scale, Rotate</option>
+        </select>
+        <div id="orderHint" class="hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT: the matrices ================= -->
+  <div class="right">
+  <div class="card">
+    <div class="abox">
+      <div class="formulaRow">
+        <span id="formula" class="formula"></span>
+        <span id="matrixA"></span>
+      </div>
+      <div id="factors" class="factors"></div>
+      <div class="detRow">
+        <span id="detChip" class="detchip"></span><button type="button" class="help" aria-label="Help: det A" data-help="The area scale factor. Negative means the image is mirrored. Zero means information is lost.">?</button>
+        <span id="detNote"></span>
+      </div>
+      <div id="reflNote" class="reflNote" hidden>Reflection through the origin = rotation by 180 degrees</div>
+    </div>
+  </div>
+
+  <!-- Image matrix: takes the rest of the column; the table is sized in JS to fit without scrolling -->
+  <div class="card matrixCard">
+    <div class="tableHead">
+      <span class="lab"><h3>Image matrix</h3><button type="button" class="help" aria-label="Help: Image matrix" data-help="The picture as numbers from 0 (black) to 255 (white). A color image has three such matrices: red, green and blue.">?</button></span>
+      <div class="seg compact" role="radiogroup" aria-label="Table source">
+        <input type="radio" name="tableSource" id="tOriginal" value="original"><label for="tOriginal">Original</label>
+        <input type="radio" name="tableSource" id="tTransformed" value="transformed" checked><label for="tTransformed">Transformed</label>
+      </div>
+      <span class="spacer"></span>
+      <select id="sizeSelect" aria-label="Table size">
+        <option value="8" selected>8 x 8</option>
+        <option value="16">16 x 16</option>
+        <option value="32">32 x 32</option>
+        <option value="64">64 x 64</option>
+      </select>
+      <button class="btn small" id="expandBtn">Expand</button>
+    </div>
+    <div class="tableHead">
+      <div class="seg compact" role="radiogroup" aria-label="Channel">
+        <input type="radio" name="channel" id="cGray" value="gray" checked><label for="cGray">Gray</label>
+        <input type="radio" name="channel" id="cR" value="r"><label for="cR">R</label>
+        <input type="radio" name="channel" id="cG" value="g"><label for="cG">G</label>
+        <input type="radio" name="channel" id="cB" value="b"><label for="cB">B</label>
+      </div>
+      <span class="spacer"></span>
+      <span class="legendRow"><span>0</span><span id="legend" class="legend"></span><span>255</span></span>
+    </div>
+    <div id="tableLabel" class="small muted tableLabel"></div>
+    <div id="tableBox" class="tableBox"><table id="pixelTable" class="pixels fit"></table></div>
+  </div>
+  </div>
+</div>
+
+<!-- Large view of the table -->
+<dialog id="tableDialog">
+  <div class="dialogHead">
+    <h2 id="dialogTitle" style="margin:0"></h2>
+    <span class="spacer"></span>
+    <span id="zoomHint" class="small muted"></span>
+    <label class="small muted" for="zoom">Zoom</label>
+    <input type="range" id="zoom" min="1" max="8" step="0.25" value="1">
+    <span id="zoomOut" class="readout" style="width:44px"></span>
+    <button class="btn" id="closeDialog">Close</button>
+  </div>
+  <div id="dialogBody" class="dialogBody"><table id="bigTable" class="pixels fit"></table></div>
+</dialog>
+
+<!-- Floating helpers: pixel inspector, cell tooltip, thumbnail tooltip, toast -->
+<div id="inspector" class="inspector" hidden></div>
+<div id="cellTip" class="cellTip" hidden></div>
+<div id="thumbTip" class="thumbTip" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<div id="helpTip" class="helpTip" role="tooltip" hidden></div>
+
+<!-- ================= BELOW THE FOLD ================= -->
+<div class="below">
+  <div class="card" id="augmentCard" hidden>
+    <div class="augHead">
+      <h2>Random augment</h2>
+      <span class="info" tabindex="0">i<span class="infoTip">
+        Each image uses a random rotation between -30° and 30°, a scale between 0.8 and 1.2 and a shear between -0.3 and 0.3.
+        With 50% chance it is also flipped left-right or top-bottom (a reflection). The order is
+        rotate, scale, shear, then flip: A = F H S R. Outside the image is black.
+        Hover over an image for its numbers; click it to load it into the controls.
+      </span></span>
+    </div>
+    <p class="augSub">6 variations of the same image. The label stays the same.</p>
+    <div id="gallery" class="gallery"></div>
+  </div>
+
+  <details class="card" id="moreTools">
+    <summary>More tools</summary>
+    <div class="tools">
+      <div>
+        <h3 style="margin-bottom:8px">Plane view: unit square and its image</h3>
+        <div class="planeRow">
+          <canvas id="planeCanvas" class="plane"></canvas>
+          <div id="planeInfo" class="planeInfo"></div>
+        </div>
+      </div>
+      <div>
+        <h3>Point checker</h3>
+        <div class="row">
+          <label>x <input type="number" id="px" value="2" step="any" style="width:80px"></label>
+          <label>y <input type="number" id="py" value="2" step="any" style="width:80px"></label>
+          <button class="btn" id="pointBtn">Compute A(x, y)</button>
+        </div>
+        <div id="pointResult"></div>
+        <h3 style="margin:16px 0 8px">Lecture examples</h3>
+        <div class="exampleBtns">
+          <button class="btn" id="ex19">Slide 19: rotation 120&deg;, T(2,2) = (-1 - &radic;3, -1 + &radic;3)</button>
+          <button class="btn" id="ex18">Slide 18: reflection in y = x, T(3,4) = (4,3)</button>
+          <button class="btn" id="ex9">Slide 9: shear k = 3, T(0,2) = (6,2) and T(2,2) = (8,2)</button>
+        </div>
+        <div id="exampleNote"></div>
+      </div>
+      <div class="compare">
+        <h3 style="margin-bottom:10px">Compare both orders (same sliders)</h3>
+        <div class="compareRow">
+          <figure><canvas id="compareHSR"></canvas><figcaption id="compareHSRInfo"></figcaption></figure>
+          <figure><canvas id="compareRSH"></canvas><figcaption id="compareRSHInfo"></figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<footer class="foot">Code written with AI assistance and verified by the group. All images are processed in your browser and are never uploaded.</footer>
+
+<script>
+// =====================================================================
+// PART 1. MATRIX MATH
+// A 2x2 matrix is stored by rows: [[a, b], [c, d]].  A vector is [x, y].
+// =====================================================================
+
+function degToRad(deg) {
+  return deg * Math.PI / 180;
+}
+
+function identityMatrix() {
+  return [[1, 0], [0, 1]];
+}
+
+// Rotation by theta degrees, counterclockwise is positive.
+function rotationMatrix(thetaDeg) {
+  const t = degToRad(thetaDeg);
+  return [[Math.cos(t), -Math.sin(t)],
+          [Math.sin(t),  Math.cos(t)]];
+}
+
+// Expansion / contraction: k > 1 expands, 0 < k < 1 contracts.
+function scaleMatrix(kx, ky) {
+  return [[kx, 0],
+          [0, ky]];
+}
+
+// Horizontal shear.
+function shearMatrix(k) {
+  return [[1, k],
+          [0, 1]];
+}
+
+// The four reflections from the lecture. "none" gives the identity.
+function reflectionMatrix(type) {
+  if (type === "x1")     return [[1, 0], [0, -1]];   // through the x1-axis
+  if (type === "x2")     return [[-1, 0], [0, 1]];   // through the x2-axis
+  if (type === "yx")     return [[0, 1], [1, 0]];    // through the line y = x
+  if (type === "origin") return [[-1, 0], [0, -1]];  // through the origin
+  return identityMatrix();
+}
+
+// Returns the product B times A (written BA).
+// Applied to a vector: (BA)x = B(Ax), so A acts FIRST and B acts second.
+function multiply2x2(B, A) {
+  return [
+    [B[0][0] * A[0][0] + B[0][1] * A[1][0],  B[0][0] * A[0][1] + B[0][1] * A[1][1]],
+    [B[1][0] * A[0][0] + B[1][1] * A[1][0],  B[1][0] * A[0][1] + B[1][1] * A[1][1]]
+  ];
+}
+
+// det [[a, b], [c, d]] = ad - bc
+function det2x2(A) {
+  return A[0][0] * A[1][1] - A[0][1] * A[1][0];
+}
+
+// Inverse of a 2x2 matrix: (1 / det) [[d, -b], [-c, a]].
+// Returns null when det = 0 (the matrix is not invertible).
+function invert2x2(A) {
+  const d = det2x2(A);
+  if (Math.abs(d) < 1e-12) return null;
+  return [[ A[1][1] / d, -A[0][1] / d],
+          [-A[1][0] / d,  A[0][0] / d]];
+}
+
+// Matrix-vector product A x.
+function applyMatrix(A, v) {
+  return [A[0][0] * v[0] + A[0][1] * v[1],
+          A[1][0] * v[0] + A[1][1] * v[1]];
+}
+
+// The matrix of one step. Letters: R = rotation, S = scaling, H = shear.
+function stepMatrix(letter, s) {
+  if (letter === "R") return rotationMatrix(s.theta);
+  if (letter === "S") return scaleMatrix(s.kx, s.ky);
+  return shearMatrix(s.shear); // "H"
+}
+
+const STEP_NAMES = { R: "rotation", S: "scaling", H: "shear", F: "reflection" };
+
+// List of steps in the order they are applied (T1 first).
+// The reflection, if chosen, is added as the last step with letter F.
+function buildSteps(s) {
+  const steps = [];
+  for (const letter of s.order) {
+    steps.push({ letter: letter, M: stepMatrix(letter, s) });
+  }
+  if (s.reflection !== "none") {
+    steps.push({ letter: "F", M: reflectionMatrix(s.reflection) });
+  }
+  return steps;
+}
+
+// T = Tn ... T2 T1: each new step is multiplied on the LEFT.
+function composeSteps(steps) {
+  let A = identityMatrix();
+  for (const step of steps) {
+    A = multiply2x2(step.M, A);
+  }
+  return A;
+}
+
+// =====================================================================
+// PART 2. THE IMAGE MATRIX
+// The image is an N x N grid of gray values 0-255, stored row by row
+// in a flat array: value of (row r, column c) is grid[r * N + c].
+// Row 0 is the top of the picture.
+// =====================================================================
+
+function makeGrid(N, value) {
+  return new Array(N * N).fill(value);
+}
+
+// Read a pixel. Anything outside the image is black (0).
+function getPixel(grid, N, r, c) {
+  if (r < 0 || r >= N || c < 0 || c >= N) return 0;
+  return grid[r * N + c];
+}
+
+// Pixel indices (row, col) -> math coordinates (x, y), origin at the center, y up.
+// This shift of the origin is a translation (not linear), used ONLY here.
+function pixelToCoord(N, r, c) {
+  const h = (N - 1) / 2;
+  return [c - h, h - r];
+}
+
+// Math coordinates (x, y) -> pixel indices [row, col]. Can be fractional.
+function coordToPixel(N, x, y) {
+  const h = (N - 1) / 2;
+  return [h - y, x + h];
+}
+
+// Nearest neighbor: take the value of the closest pixel.
+function sampleNearest(grid, N, x, y) {
+  const rc = coordToPixel(N, x, y);
+  return getPixel(grid, N, Math.round(rc[0]), Math.round(rc[1]));
+}
+
+// Bilinear: weighted average of the 4 surrounding pixels.
+function sampleBilinear(grid, N, x, y) {
+  const rc = coordToPixel(N, x, y);
+  const r0 = Math.floor(rc[0]);
+  const c0 = Math.floor(rc[1]);
+  const fr = rc[0] - r0;   // how far we are below row r0 (0..1)
+  const fc = rc[1] - c0;   // how far we are right of column c0 (0..1)
+  const top    = (1 - fc) * getPixel(grid, N, r0, c0)     + fc * getPixel(grid, N, r0, c0 + 1);
+  const bottom = (1 - fc) * getPixel(grid, N, r0 + 1, c0) + fc * getPixel(grid, N, r0 + 1, c0 + 1);
+  return Math.round((1 - fr) * top + fr * bottom);
+}
+
+// Inverse mapping: for every OUTPUT pixel p', compute p = A^-1 p'
+// and read the input image at p. If A is not invertible, the result is all black.
+function transformGrid(grid, N, A, method) {
+  const out = makeGrid(N, 0);
+  const Ainv = invert2x2(A);
+  if (Ainv === null) return out;
+  const sample = (method === "bilinear") ? sampleBilinear : sampleNearest;
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const pOut = pixelToCoord(N, r, c);   // p'
+      const pIn = applyMatrix(Ainv, pOut);  // p = A^-1 p'
+      out[r * N + c] = sample(grid, N, pIn[0], pIn[1]);
+    }
+  }
+  return out;
+}
+
+// =====================================================================
+// PART 3. SELF-TESTS (run once at load time, results in the console)
+// =====================================================================
+
+let testsPassed = 0;
+let testsTotal = 0;
+
+function check(name, condition) {
+  testsTotal++;
+  if (condition) testsPassed++;
+  console.assert(condition, "Test failed: " + name);
+}
+
+function near(a, b) { return Math.abs(a - b) < 1e-9; }
+function nearVec(p, q) { return near(p[0], q[0]) && near(p[1], q[1]); }
+function nearMat(M, P) { return nearVec(M[0], P[0]) && nearVec(M[1], P[1]); }
+
+function runSelfTests() {
+  const s3 = Math.sqrt(3);
+  check("Slide 19: rotation 120 maps (2,2) to (-1-sqrt3, -1+sqrt3)",
+        nearVec(applyMatrix(rotationMatrix(120), [2, 2]), [-1 - s3, -1 + s3]));
+  check("Slide 18: reflection in y = x maps (3,4) to (4,3)",
+        nearVec(applyMatrix(reflectionMatrix("yx"), [3, 4]), [4, 3]));
+  check("Slide 9: shear k = 3 maps (0,2) to (6,2)",
+        nearVec(applyMatrix(shearMatrix(3), [0, 2]), [6, 2]));
+  check("Slide 9: shear k = 3 maps (2,2) to (8,2)",
+        nearVec(applyMatrix(shearMatrix(3), [2, 2]), [8, 2]));
+  check("det of a rotation is 1",
+        [0, 37, 120, -75, 180].every(function (t) { return near(det2x2(rotationMatrix(t)), 1); }));
+
+  const M = [[2, 1], [1, 3]];
+  check("A times A^-1 is the identity", nearMat(multiply2x2(M, invert2x2(M)), identityMatrix()));
+  check("a singular matrix has no inverse", invert2x2([[1, 2], [2, 4]]) === null);
+
+  // Product order: BA means "A first, then B".
+  const Afirst = shearMatrix(1);
+  const B = rotationMatrix(90);
+  const x = [1, 2];
+  check("(BA)x = B(Ax), so BA means A first",
+        nearVec(applyMatrix(multiply2x2(B, Afirst), x), applyMatrix(B, applyMatrix(Afirst, x))));
+  check("AB is not BA (not commutative)", !nearMat(multiply2x2(B, Afirst), multiply2x2(Afirst, B)));
+  check("composeSteps puts the later step on the left",
+        nearMat(composeSteps([{ M: Afirst }, { M: B }]), multiply2x2(B, Afirst)));
+
+  // Image tests on a small 4 x 4 grid with one bright pixel in the top-right corner.
+  const g = makeGrid(4, 0);
+  g[0 * 4 + 3] = 255;                   // (x, y) = (1.5, 1.5)
+  check("identity keeps the image (nearest)", transformGrid(g, 4, identityMatrix(), "nearest").join() === g.join());
+  check("identity keeps the image (bilinear)", transformGrid(g, 4, identityMatrix(), "bilinear").join() === g.join());
+  const rot = transformGrid(g, 4, rotationMatrix(90), "nearest");
+  check("rotation 90 moves the top-right pixel to the top-left", rot[0 * 4 + 0] === 255);
+  check("non-invertible A gives a black image, no crash",
+        transformGrid(g, 4, [[1, 2], [2, 4]], "nearest").every(function (v) { return v === 0; }));
+
+  const status = document.getElementById("testStatus");
+  status.textContent = "Self-tests: " + testsPassed + " / " + testsTotal + " passed";
+  status.className = (testsPassed === testsTotal) ? "ok" : "bad";
+}
+
+// New self-tests for the reflections (slides 16-17). Same check() as above.
+function runReflectionTests() {
+  check("Reflection through the origin is -I",
+        nearMat(reflectionMatrix("origin"), [[-1, 0], [0, -1]]));
+  check("Reflection through the origin has det +1", near(det2x2(reflectionMatrix("origin")), 1));
+  check("Reflection through the origin maps (2,3) to (-2,-3)",
+        nearVec(applyMatrix(reflectionMatrix("origin"), [2, 3]), [-2, -3]));
+  check("Reflection through the x1-axis maps (2,3) to (2,-3)",
+        nearVec(applyMatrix(reflectionMatrix("x1"), [2, 3]), [2, -3]));
+  check("Reflections through the x1-axis, x2-axis and y = x have det -1",
+        ["x1", "x2", "yx"].every(function (t) { return near(det2x2(reflectionMatrix(t)), -1); }));
+}
+
+// =====================================================================
+// PART 4. APP STATE, THE TWO LAYERS, AND DISPLAY HELPERS
+//
+// Display layer: the picture as a size x size color image
+//   { size, r, g, b }, each array has size*size values 0-255, row by row (like PART 2).
+// Matrix layer:  a small N x N version made by block averages of the display layer.
+// =====================================================================
+
+const DET_LIMIT = 0.05;            // |det A| below this: treat A as not invertible
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_PIXELS = 50 * 1000 * 1000;
+const PREVIEW_SIZE = 300;          // while a slider is dragged, the picture is computed at 300 x 300
+
+let quality = 600;                 // size of the working image: quality x quality pixels
+let N = 8;                         // size of the matrix layer (table)
+let picture = null;                // function(size) -> canvas with the picture drawn at size x size
+let source = null;                 // original layer at full quality
+let sourceSmall = null;            // 300 x 300 copy, used only while a slider is dragged
+let transformed = null;            // transformed layer (full size, or 300 x 300 while dragging)
+let sourceInfo = { name: 'Sample "F"', w: 600, h: 600, photo: false };
+let currentA = identityMatrix();
+let renderPending = false;
+let wantFull = false;
+// Pixel inspector: which image, where (0..1 of the width / height), pinned or not.
+const inspector = { id: null, fx: 0, fy: 0, mouseX: 0, mouseY: 0, pinned: false };
+
+function el(id) {
+  return document.getElementById(id);
+}
+
+// Number with 3 decimals; avoids showing "-0.000".
+function fmt(x) {
+  if (Math.abs(x) < 0.0005) return "0.000";
+  return x.toFixed(3);
+}
+
+// Number with 2 decimals; avoids showing "-0.00".
+function fmt2(x) {
+  if (Math.abs(x) < 0.005) return "0.00";
+  return x.toFixed(2);
+}
+
+function vecText(v) {
+  return "(" + fmt(v[0]) + ", " + fmt(v[1]) + ")";
+}
+
+// HTML for a 2x2 matrix with brackets.
+// format: fmt (3 decimals) or fmt2 (2 decimals). tint: "R", "S", "H", "F" or "A" for a colored bracket.
+function matrixHTML(M, caption, format, tint) {
+  format = format || fmt;
+  let html = '<span class="matBox' + (tint ? " tint-" + tint : "") + '"><table class="mat">' +
+    "<tr><td>" + format(M[0][0]) + "</td><td>" + format(M[0][1]) + "</td></tr>" +
+    "<tr><td>" + format(M[1][0]) + "</td><td>" + format(M[1][1]) + "</td></tr></table>";
+  if (caption) html += '<div class="cap">' + caption + "</div>";
+  return html + "</span>";
+}
+
+// HTML for a column vector with brackets.
+function vectorHTML(v) {
+  return '<span class="matBox"><table class="mat">' +
+    "<tr><td>" + fmt(v[0]) + "</td></tr><tr><td>" + fmt(v[1]) + "</td></tr></table></span>";
+}
+
+// "F H S R" with each letter in its transformation color. Last step on the left.
+function lettersHTML(steps) {
+  const parts = [];
+  for (let i = steps.length - 1; i >= 0; i--) {
+    parts.push('<span class="L-' + steps[i].letter + '">' + steps[i].letter + "</span>");
+  }
+  return parts.join(" ");
+}
+
+function formulaHTML(steps) {
+  return "A = " + lettersHTML(steps);
+}
+
+function checkedValue(name) {
+  return document.querySelector('input[name="' + name + '"]:checked').value;
+}
+
+// Read all controls into one object. With "Separate kx and ky" off, ky = kx (uniform scale).
+function readState() {
+  const separate = el("separate").checked;
+  const kx = Number(el("kx").value);
+  return {
+    theta: Number(el("theta").value),
+    kx: kx,
+    ky: separate ? Number(el("ky").value) : kx,
+    shear: Number(el("shear").value),
+    reflection: el("reflection").value,     // "none", "x1", "x2", "yx" or "origin"
+    order: el("order").value,
+    method: checkedValue("method"),
+    separate: separate
+  };
+}
+
+// Fill the slider track up to the thumb (used by the CSS gradient).
+function updateFill(input) {
+  const percent = (input.value - input.min) / (input.max - input.min) * 100;
+  input.style.setProperty("--fill", percent + "%");
+}
+
+function updateReadouts(s) {
+  ["theta", "kx", "ky", "shear"].forEach(function (id) { updateFill(el(id)); });
+  el("thetaOut").textContent = (Number.isInteger(s.theta) ? s.theta : s.theta.toFixed(1)) + "°";
+  el("kxOut").textContent = s.kx.toFixed(2);
+  el("kyOut").textContent = s.ky.toFixed(2);
+  el("shearOut").textContent = s.shear.toFixed(2);
+  el("kyRow").hidden = !s.separate;
+  el("kxLabel").textContent = s.separate ? "Scale kx" : "Scale k";
+  const select = el("reflection");
+  select.title = select.options[select.selectedIndex].text;   // full text, even if the box is narrow
+}
+
+// ---------- Display layer ----------
+
+function makeLayer(size) {
+  return { size: size, r: new Uint8ClampedArray(size * size),
+           g: new Uint8ClampedArray(size * size), b: new Uint8ClampedArray(size * size) };
+}
+
+// Read a square canvas into a layer (three channel arrays r, g, b).
+function channelsFromCanvas(canvas) {
+  const size = canvas.width;
+  const data = canvas.getContext("2d").getImageData(0, 0, size, size).data;  // 4 numbers per pixel: R, G, B, alpha
+  const ch = makeLayer(size);
+  for (let i = 0; i < size * size; i++) {
+    ch.r[i] = data[4 * i];
+    ch.g[i] = data[4 * i + 1];
+    ch.b[i] = data[4 * i + 2];
+  }
+  return ch;
+}
+
+// The largest centered square of a picture, drawn at size x size.
+// A big photo (for example 4000 x 3000) is downscaled here to the working size.
+function canvasFromImage(img, size) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";            // transparent parts become white
+  ctx.fillRect(0, 0, size, size);
+  const side = Math.min(img.naturalWidth, img.naturalHeight);
+  const sx = (img.naturalWidth - side) / 2;
+  const sy = (img.naturalHeight - side) / 2;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+  return canvas;
+}
+
+// Built-in sample: a violet-to-blue letter "F" (asymmetric) on a soft background.
+function makeSampleCanvas(size) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const bg = ctx.createLinearGradient(0, 0, size, size);
+  bg.addColorStop(0, "#e0f2fe");
+  bg.addColorStop(1, "#fce7f3");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+  const ink = ctx.createLinearGradient(0, 0.15 * size, 0, 0.85 * size);
+  ink.addColorStop(0, "#7c3aed");
+  ink.addColorStop(1, "#2563eb");
+  ctx.fillStyle = ink;
+  ctx.fillRect(0.28 * size, 0.15 * size, 0.14 * size, 0.70 * size);   // stem
+  ctx.fillRect(0.28 * size, 0.15 * size, 0.47 * size, 0.14 * size);   // top bar
+  ctx.fillRect(0.28 * size, 0.44 * size, 0.36 * size, 0.13 * size);   // middle bar
+  return canvas;
+}
+
+// Inverse mapping for a color image, with the SAME functions as PART 2:
+// for each output pixel p', compute p = A^-1 p' once, then sample each channel at p.
+// Not invertible (|det A| < DET_LIMIT): the result stays black.
+function transformChannels(src, A, method) {
+  const size = src.size;
+  const out = makeLayer(size);
+  const Ainv = invert2x2(A);
+  if (Ainv === null || Math.abs(det2x2(A)) < DET_LIMIT) return out;
+  const sample = (method === "bilinear") ? sampleBilinear : sampleNearest;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const p = applyMatrix(Ainv, pixelToCoord(size, r, c));   // p = A^-1 p'
+      const i = r * size + c;
+      out.r[i] = sample(src.r, size, p[0], p[1]);
+      out.g[i] = sample(src.g, size, p[0], p[1]);
+      out.b[i] = sample(src.b, size, p[0], p[1]);
+    }
+  }
+  return out;
+}
+
+// Paint a layer onto a canvas (the canvas bitmap gets the layer's size).
+// Small images (64 px or less) are shown with crisp square pixels: the picture IS the matrix.
+// The origin "+" is a separate element on top, so the canvas holds exactly the layer's pixels.
+function drawChannels(canvas, ch) {
+  if (canvas.width !== ch.size) {
+    canvas.width = ch.size;
+    canvas.height = ch.size;
+  }
+  canvas.classList.toggle("pixelated", ch.size <= 64);
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(ch.size, ch.size);
+  for (let i = 0; i < ch.size * ch.size; i++) {
+    img.data[4 * i] = ch.r[i];
+    img.data[4 * i + 1] = ch.g[i];
+    img.data[4 * i + 2] = ch.b[i];
+    img.data[4 * i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ---------- Matrix layer ----------
+
+// Block averages: the image is cut into n x n blocks and each table cell is the mean of one block.
+// When size / n is not a whole number (for example 600 / 64), blocks differ by at most 1 pixel.
+// Gray is computed from the averaged colors: 0.299 R + 0.587 G + 0.114 B.
+function blockAverage(ch, n) {
+  const size = ch.size;
+  const out = { r: [], g: [], b: [], gray: [] };
+  for (let br = 0; br < n; br++) {
+    const y0 = Math.floor(br * size / n), y1 = Math.floor((br + 1) * size / n);
+    for (let bc = 0; bc < n; bc++) {
+      const x0 = Math.floor(bc * size / n), x1 = Math.floor((bc + 1) * size / n);
+      let sr = 0, sg = 0, sb = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = y * size + x;
+          sr += ch.r[i]; sg += ch.g[i]; sb += ch.b[i];
+        }
+      }
+      const count = (y1 - y0) * (x1 - x0);
+      const r = sr / count, g = sg / count, b = sb / count;
+      out.r.push(Math.round(r));
+      out.g.push(Math.round(g));
+      out.b.push(Math.round(b));
+      out.gray.push(Math.round(0.299 * r + 0.587 * g + 0.114 * b));
+    }
+  }
+  return out;
+}
+
+// Color scale per channel: value 0 -> "low" color, value 255 -> "high" color.
+const SCALES = {
+  gray: { low: [30, 41, 82],    high: [239, 246, 255] },   // dark blue -> almost white (bright = light, like the picture)
+  r:    { low: [255, 247, 247], high: [190, 24, 24] },     // white -> red
+  g:    { low: [240, 253, 244], high: [21, 128, 61] },     // white -> green
+  b:    { low: [239, 246, 255], high: [29, 78, 216] }      // white -> blue
+};
+
+function scaleColor(channel, v) {
+  const s = SCALES[channel];
+  const t = v / 255;
+  return [0, 1, 2].map(function (k) { return Math.round(s.low[k] + (s.high[k] - s.low[k]) * t); });
+}
+
+// Relative luminance of a color (0 = black, 1 = white), as used for contrast ratios.
+function luminance(rgb) {
+  const lin = rgb.map(function (v) {
+    v = v / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+// Dark or white text: whichever has the higher contrast with the cell color.
+function textColorFor(rgb) {
+  const L = luminance(rgb);
+  const darkText = (L + 0.05) / (luminance([30, 41, 59]) + 0.05);
+  const whiteText = 1.05 / (L + 0.05);
+  return darkText >= whiteText ? "#1e293b" : "#ffffff";
+}
+
+function channelName(channel) {
+  return channel === "gray" ? "Gray" : channel.toUpperCase();
+}
+
+// =====================================================================
+// PART 5. RENDERING THE PANELS
+// =====================================================================
+
+// HTML rows of colored cells. values has n*n numbers (row by row), cols = n.
+function cellsHTML(values, n, channel) {
+  let html = "";
+  for (let r = 0; r < n; r++) {
+    html += "<tr>";
+    for (let c = 0; c < n; c++) {
+      const v = values[r * n + c];
+      const rgb = scaleColor(channel, v);
+      html += '<td style="background:rgb(' + rgb.join(",") + ");color:" + textColorFor(rgb) + '">' + v + "</td>";
+    }
+    html += "</tr>";
+  }
+  return html;
+}
+
+const NUMBER_MIN_CELL = 24;   // cells at least this wide show their numbers; smaller cells = heat map
+let tableData = null;         // the values in the tables { values, n }, used by the hover tooltip
+
+// Table size N. With a display quality of 32 or less the table shows every pixel (N = quality).
+function tableN() {
+  return quality <= 32 ? quality : N;
+}
+
+function renderTable(table, values, n, channel) {
+  table.innerHTML = cellsHTML(values, n, channel);
+}
+
+// Square cells sized so that the whole n x n table fits in a w x h box: no scrollbars.
+// zoom > 1 (only in Expand) makes the cells bigger; the Expand view then scrolls.
+// Big cells show the numbers; small cells show only the colors (a heat map).
+function fitTable(table, w, h, n, zoom) {
+  const side = Math.min(w, h);
+  let gap = 2;
+  let cell = Math.floor((side - gap * (n + 1)) / n);
+  if (cell < 16) { gap = 1; cell = Math.floor((side - gap * (n + 1)) / n); }
+  if (cell < 6)  { gap = 0; cell = Math.floor(side / n); }
+  cell = Math.max(2, Math.floor(cell * zoom));
+  const showNumbers = cell >= NUMBER_MIN_CELL;
+  const font = showNumbers ? Math.min(20, Math.floor((cell - 3) / 1.9)) : 0;   // "255" must fit in the cell
+  table.style.setProperty("--cell", cell + "px");
+  table.style.setProperty("--gap", gap + "px");
+  table.style.setProperty("--font", font + "px");
+  table.style.setProperty("--radius", (cell >= 16 ? 4 : (cell >= 8 ? 2 : 0)) + "px");
+  table.classList.toggle("heat", !showNumbers);
+  return showNumbers;
+}
+
+function fitSmallTable() {
+  const box = el("tableBox");
+  fitTable(el("pixelTable"), box.clientWidth, box.clientHeight, tableN(), 1);
+}
+
+// Expand view: the same fitting for the whole window, times the zoom slider.
+function updateBigSize() {
+  const body = el("dialogBody");
+  const zoom = Number(el("zoom").value);
+  const showNumbers = fitTable(el("bigTable"), body.clientWidth - 8, body.clientHeight - 8, tableN(), zoom);
+  el("zoomOut").textContent = "x" + zoom.toFixed(2).replace(/\.?0+$/, "");
+  el("zoomHint").textContent = showNumbers ? "" : "Hover over a cell for its value, or zoom in to read the numbers.";
+}
+
+// The table always comes from the display layer, so picture and table agree.
+// When N equals the image size (quality 16 or 32), every block is one pixel: the exact pixel values.
+function renderTables() {
+  const n = tableN();
+  const exact = quality <= 32;
+  const showOriginal = checkedValue("tableSource") === "original";
+  const small = blockAverage(showOriginal ? source : transformed, n);
+  const channel = checkedValue("channel");
+  tableData = { values: small[channel], n: n };
+  renderTable(el("pixelTable"), small[channel], n, channel);
+  fitSmallTable();
+  el("tableLabel").textContent = exact
+    ? "Exact pixel values (" + n + " x " + n + ")"
+    : n + " x " + n + " block averages. The real image has " + sourceInfo.w + " x " + sourceInfo.h + " x 3 numbers.";
+  el("tableLabel").title = el("tableLabel").textContent;
+  const s = SCALES[channel];
+  el("legend").style.background = "linear-gradient(90deg, rgb(" + s.low.join(",") + "), rgb(" + s.high.join(",") + "))";
+  if (el("tableDialog").open) {
+    renderTable(el("bigTable"), small[channel], n, channel);
+    updateBigSize();
+    el("dialogTitle").textContent = (showOriginal ? "Original" : "Transformed") + " image, " +
+      channelName(channel) + " channel, " + n + " x " + n + (exact ? " exact pixel values" : " block averages");
+  }
+}
+
+// Keep a floating box (tooltip) next to the point (x, y) and inside the window.
+function placeFloating(box, x, y, offset) {
+  const w = box.offsetWidth, h = box.offsetHeight;
+  let left = x + offset, top = y + offset;
+  if (left + w > window.innerWidth - 8) left = x - w - offset;
+  if (top + h > window.innerHeight - 8) top = y - h - offset;
+  box.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + "px";
+  box.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + "px";
+}
+
+// Heat map (no numbers): hovering over a cell shows its row, column and value.
+function setupCellTip(table) {
+  const tip = el("cellTip");
+  table.addEventListener("mousemove", function (e) {
+    const td = e.target.closest("td");
+    if (!td || !table.classList.contains("heat") || tableData === null) { tip.hidden = true; return; }
+    const r = td.parentNode.rowIndex, c = td.cellIndex;
+    tip.textContent = "row " + r + ", column " + c + ": " + tableData.values[r * tableData.n + c];
+    tip.hidden = false;
+    placeFloating(tip, e.clientX, e.clientY, 14);
+  });
+  table.addEventListener("mouseleave", function () { tip.hidden = true; });
+}
+
+// Kind of det A: "zero" = not invertible (red), "neg" = flipped (pink), "pos" = preserved (green).
+function detKind(d) {
+  if (Math.abs(d) < DET_LIMIT) return "zero";
+  return d < 0 ? "neg" : "pos";
+}
+
+// det A as a colored chip.
+function detChipHTML(A) {
+  const d = det2x2(A);
+  return '<span class="detchip ' + detKind(d) + '">det A = ' + fmt2(d) + "</span>";
+}
+
+function renderMatrixPanel(steps, A, s) {
+  el("formula").innerHTML = formulaHTML(steps) + " =";
+  el("matrixA").innerHTML = matrixHTML(A, null, fmt2, "A");
+
+  // each step matrix, tinted with its color (last step on the left)
+  let html = "";
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const L = steps[i].letter;
+    html += matrixHTML(steps[i].M, '<span class="L-' + L + '">' + L + "</span>", fmt2, L);
+    if (i > 0) html += " &middot; ";
+  }
+  el("factors").innerHTML = html;
+
+  const d = det2x2(A);
+  el("detChip").className = "detchip " + detKind(d);
+  el("detChip").textContent = "det A = " + fmt2(d);
+  const note = el("detNote");
+  if (Math.abs(d) < DET_LIMIT) {
+    note.className = "warnText";
+    note.textContent = "A is not invertible, so the inverse mapping fails.";
+  } else {
+    note.className = "muted";
+    note.textContent = "area scale " + fmt2(Math.abs(d)) + ", orientation " + (d < 0 ? "flipped" : "preserved");
+  }
+  el("reflNote").hidden = (s.reflection !== "origin");
+}
+
+// Does the order change A? Compare A = (F) H S R with A = (F) R S H for the current sliders.
+// Show the two matrices only when they really differ; otherwise show nothing.
+function renderOrderHint(s) {
+  const stepsHSR = buildSteps(Object.assign({}, s, { order: "RSH" }));   // rotate first: A = H S R
+  const stepsRSH = buildSteps(Object.assign({}, s, { order: "HSR" }));   // shear first:  A = R S H
+  const A1 = composeSteps(stepsHSR);
+  const A2 = composeSteps(stepsRSH);
+  if (nearMat(A1, A2)) {
+    el("orderHint").textContent = "";
+  } else {
+    el("orderHint").innerHTML = "Order changes A: " +
+      lettersHTML(stepsHSR) + " gives " + matrixHTML(A1, null, fmt2) +
+      ", " + lettersHTML(stepsRSH) + " gives " + matrixHTML(A2, null, fmt2);
+  }
+}
+
+// Canvas that is sharp on high-DPI screens: the bitmap is cssSize * devicePixelRatio,
+// and ctx.setTransform(dpr, ...) is ctx.scale(dpr, dpr) starting from a clean state.
+function setupHiDPI(canvas, cssSize) {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = cssSize + "px";
+  canvas.style.height = cssSize + "px";
+  canvas.width = Math.round(cssSize * dpr);
+  canvas.height = Math.round(cssSize * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+function drawArrow(ctx, from, to, color) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(from[0], from[1]);
+  ctx.lineTo(to[0], to[1]);
+  ctx.stroke();
+  const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
+  ctx.beginPath();
+  ctx.moveTo(to[0], to[1]);
+  ctx.lineTo(to[0] - 10 * Math.cos(angle - 0.4), to[1] - 10 * Math.sin(angle - 0.4));
+  ctx.lineTo(to[0] - 10 * Math.cos(angle + 0.4), to[1] - 10 * Math.sin(angle + 0.4));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function overlaps(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+// Put a label near the arrow tip, at the first spot that does not hit anything in "taken"
+// (axes, other labels) and stays inside the canvas. White outline keeps it readable.
+function placeLabel(ctx, text, from, tip, color, taken, W) {
+  ctx.font = "600 13px system-ui, Segoe UI, Arial";
+  const w = ctx.measureText(text).width + 6;
+  const h = 18;
+  let dx = tip[0] - from[0], dy = tip[1] - from[1];
+  const len = Math.hypot(dx, dy) || 1;
+  dx /= len; dy /= len;
+  if (len < 1) { dx = 1; dy = 0; }
+  let chosen = null;
+  for (const dist of [16, 30, 48, 70]) {
+    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14]) {
+      const ux = dx * Math.cos(turn) - dy * Math.sin(turn);
+      const uy = dx * Math.sin(turn) + dy * Math.cos(turn);
+      const box = { x: tip[0] + ux * dist - w / 2, y: tip[1] + uy * dist - h / 2, w: w, h: h };
+      const inside = box.x >= 2 && box.y >= 2 && box.x + w <= W - 2 && box.y + h <= W - 2;
+      if (inside && !taken.some(function (t) { return overlaps(box, t); })) { chosen = box; break; }
+    }
+    if (chosen) break;
+  }
+  if (!chosen) chosen = { x: Math.min(Math.max(tip[0] + 6, 2), W - w - 2), y: Math.min(Math.max(tip[1] - 20, 2), W - h - 2), w: w, h: h };
+  taken.push(chosen);
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 4;
+  ctx.strokeText(text, chosen.x + 3, chosen.y + h / 2);
+  ctx.fillStyle = color;
+  ctx.fillText(text, chosen.x + 3, chosen.y + h / 2);
+}
+
+function drawPlane(A) {
+  const W = 360;                                     // size in CSS pixels
+  const ctx = setupHiDPI(el("planeCanvas"), W);
+  const dpr = window.devicePixelRatio || 1;
+  function snap(v) { return (Math.round(v * dpr) + 0.5) / dpr; }   // thin lines land on whole device pixels
+
+  const square = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const image = square.map(function (p) { return applyMatrix(A, p); });  // the parallelogram
+
+  // Zoom so that the whole parallelogram fits.
+  let extent = 1.6;
+  for (const p of image) extent = Math.max(extent, Math.abs(p[0]) + 0.6, Math.abs(p[1]) + 0.6);
+  const unit = (W / 2) / extent;   // CSS pixels per unit
+  const c = W / 2;
+  function toPx(p) { return [c + p[0] * unit, c - p[1] * unit]; }  // y up -> canvas y down
+
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, W);
+
+  // thin grid lines at whole numbers
+  const n = Math.ceil(extent);
+  ctx.strokeStyle = "#eef0f4";
+  ctx.lineWidth = 1 / dpr;
+  for (let i = -n; i <= n; i++) {
+    const x = snap(c + i * unit), y = snap(c - i * unit);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  // axes
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, snap(c)); ctx.lineTo(W, snap(c));
+  ctx.moveTo(snap(c), 0); ctx.lineTo(snap(c), W);
+  ctx.stroke();
+  ctx.fillStyle = "#64748b";
+  ctx.font = "13px system-ui, Segoe UI, Arial";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("x1", W - 18, c - 6);
+  ctx.fillText("x2", c + 6, 14);
+
+  drawPolygon(ctx, square.map(toPx), "rgba(100, 116, 139, 0.10)", "#94a3b8");
+  drawPolygon(ctx, image.map(toPx), "rgba(37, 99, 235, 0.14)", "#2563eb");
+  const o = toPx([0, 0]);
+  drawArrow(ctx, o, toPx([1, 0]), "#64748b");
+  drawArrow(ctx, o, toPx([0, 1]), "#64748b");
+  drawArrow(ctx, o, toPx(image[1]), "#2563eb");
+  drawArrow(ctx, o, toPx(image[3]), "#7c3aed");
+
+  // Labels avoid the axes, the axis names and each other.
+  const taken = [
+    { x: 0, y: c - 4, w: W, h: 8 },          // x1-axis
+    { x: c - 4, y: 0, w: 8, h: W },          // x2-axis
+    { x: W - 22, y: c - 22, w: 22, h: 18 },  // "x1"
+    { x: c + 2, y: 0, w: 22, h: 18 }         // "x2"
+  ];
+  placeLabel(ctx, "T(e1) = col 1 of A", o, toPx(image[1]), "#2563eb", taken, W);
+  placeLabel(ctx, "T(e2) = col 2 of A", o, toPx(image[3]), "#7c3aed", taken, W);
+  placeLabel(ctx, "e1", o, toPx([1, 0]), "#64748b", taken, W);
+  placeLabel(ctx, "e2", o, toPx([0, 1]), "#64748b", taken, W);
+
+  el("planeInfo").innerHTML =
+    "<b>Gray</b>: unit square, e1 and e2.<br><b class='L-A'>Blue</b>: its image, a parallelogram.<br><br>" +
+    "T(e1) = " + vecText(image[1]) + " = <b>column 1 of A</b><br>" +
+    "T(e2) = " + vecText(image[3]) + " = <b>column 2 of A</b><br><br>" +
+    "Area scaling = |det A| = <b>" + fmt(Math.abs(det2x2(A))) + "</b><br>" +
+    "(area 1 becomes area " + fmt(Math.abs(det2x2(A))) + ")";
+}
+
+function drawPolygon(ctx, points, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+// Matrix-vector product with every step written out.
+function renderPoint(A) {
+  const x = Number(el("px").value);
+  const y = Number(el("py").value);
+  if (el("px").value === "" || el("py").value === "" || isNaN(x) || isNaN(y)) {
+    el("pointResult").innerHTML = '<span class="bad">Please enter two numbers.</span>';
+    return;
+  }
+  const r = applyMatrix(A, [x, y]);
+  el("pointResult").innerHTML =
+    "<div>A(x, y) = " + matrixHTML(A) + vectorHTML([x, y]) + " = " + vectorHTML(r) + "</div>" +
+    '<div class="steps">' +
+    "row 1: (" + fmt(A[0][0]) + ")(" + fmt(x) + ") + (" + fmt(A[0][1]) + ")(" + fmt(y) + ") = " + fmt(r[0]) + "<br>" +
+    "row 2: (" + fmt(A[1][0]) + ")(" + fmt(x) + ") + (" + fmt(A[1][1]) + ")(" + fmt(y) + ") = " + fmt(r[1]) +
+    "</div><div><b>T(" + fmt(x) + ", " + fmt(y) + ") = " + vecText(r) + "</b></div>";
+}
+
+// "More tools": the same sliders with both orders, side by side.
+function renderCompare(s, input) {
+  const pairs = [["RSH", "compareHSR"], ["HSR", "compareRSH"]];
+  for (const pair of pairs) {
+    const steps = buildSteps(Object.assign({}, s, { order: pair[0] }));
+    const A = composeSteps(steps);
+    drawChannels(el(pair[1]), transformChannels(input, A, s.method));
+    el(pair[1] + "Info").innerHTML = '<b class="formula" style="font-size:16px">' + formulaHTML(steps) + "</b> = " +
+      matrixHTML(A, null, fmt2, "A") + " " + detChipHTML(A);
+  }
+}
+
+// ---------- Pixel inspector: the real pixel values under the mouse ----------
+
+function inspectorLayer(id) {
+  return id === "originalCanvas" ? source : transformed;
+}
+
+// Draw the 8 x 8 patch under the stored mouse position, and the highlight square.
+function showInspector() {
+  if (inspector.id === null) return;
+  const layer = inspectorLayer(inspector.id);
+  const size = layer.size;
+  const row = Math.min(size - 1, Math.max(0, Math.floor(inspector.fy * size)));
+  const col = Math.min(size - 1, Math.max(0, Math.floor(inspector.fx * size)));
+  const r0 = Math.min(Math.max(row - 3, 0), size - 8);     // the patch stays inside the image
+  const c0 = Math.min(Math.max(col - 3, 0), size - 8);
+  const channel = checkedValue("channel");
+  const values = [];
+  for (let r = r0; r < r0 + 8; r++) {
+    for (let c = c0; c < c0 + 8; c++) {
+      const i = r * size + c;
+      values.push(channel === "gray"
+        ? Math.round(0.299 * layer.r[i] + 0.587 * layer.g[i] + 0.114 * layer.b[i])
+        : layer[channel][i]);
+    }
+  }
+  const panel = el("inspector");
+  panel.innerHTML =
+    "<div><b>" + (inspector.id === "originalCanvas" ? "Original" : "Transformed") + "</b>, " +
+    channelName(channel) + " channel</div>" +
+    '<div class="muted">rows ' + r0 + "-" + (r0 + 7) + ", columns " + c0 + "-" + (c0 + 7) +
+    " of the " + size + " x " + size + " image</div>" +
+    '<table class="pixels insp">' + cellsHTML(values, 8, channel) + "</table>" +
+    '<div class="muted">' + (inspector.pinned ? "Pinned. Click the image again to unpin." : "Click to pin.") + "</div>";
+  panel.hidden = false;
+
+  // Highlight square on the image (in CSS pixels of the shown canvas).
+  const canvas = el(inspector.id);
+  const shown = canvas.clientWidth;
+  const k = shown / size;
+  const hl = el(inspector.id === "originalCanvas" ? "hlOriginal" : "hlTransformed");
+  const other = el(inspector.id === "originalCanvas" ? "hlTransformed" : "hlOriginal");
+  other.hidden = true;
+  hl.hidden = false;
+  const box = Math.max(6, 8 * k);
+  hl.style.left = (c0 * k + 4 * k - box / 2) + "px";
+  hl.style.top = (r0 * k + 4 * k - box / 2) + "px";
+  hl.style.width = box + "px";
+  hl.style.height = box + "px";
+
+  // Panel next to the mouse, kept inside the window.
+  const pw = panel.offsetWidth, ph = panel.offsetHeight;
+  let x = inspector.mouseX + 18, y = inspector.mouseY + 18;
+  if (x + pw > window.innerWidth - 8) x = inspector.mouseX - pw - 18;
+  if (y + ph > window.innerHeight - 8) y = window.innerHeight - ph - 8;
+  panel.style.left = Math.max(8, x) + "px";
+  panel.style.top = Math.max(8, y) + "px";
+}
+
+function hideInspector() {
+  inspector.id = null;
+  inspector.pinned = false;
+  el("inspector").hidden = true;
+  el("hlOriginal").hidden = true;
+  el("hlTransformed").hidden = true;
+}
+
+// Remember where the mouse is over an image (as a fraction, so it works at any resolution).
+function trackMouse(e, id) {
+  const rect = el(id).getBoundingClientRect();
+  inspector.id = id;
+  inspector.fx = (e.clientX - rect.left) / rect.width;
+  inspector.fy = (e.clientY - rect.top) / rect.height;
+  inspector.mouseX = e.clientX;
+  inspector.mouseY = e.clientY;
+}
+
+function setupInspector(id) {
+  const canvas = el(id);
+  canvas.addEventListener("mousemove", function (e) {
+    if (inspector.pinned) return;
+    trackMouse(e, id);
+    showInspector();
+  });
+  canvas.addEventListener("mouseleave", function () {
+    if (!inspector.pinned) hideInspector();
+  });
+  canvas.addEventListener("click", function (e) {
+    if (inspector.pinned) {
+      inspector.pinned = false;      // unpin, and keep following the mouse
+    } else {
+      inspector.pinned = true;       // pin at this spot
+    }
+    trackMouse(e, id);
+    showInspector();
+  });
+}
+
+function nearVecLoose(p, q) {
+  return Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
+}
+
+// Redraw everything from the current controls.
+// preview = true: a slider is being dragged, so use the 300 x 300 copy (faster).
+// The 32 x 32 and 64 x 64 tables have thousands of cells, so they update when the slider is released.
+function render(preview) {
+  const s = readState();
+  updateReadouts(s);
+  const steps = buildSteps(s);
+  currentA = composeSteps(steps);
+  const input = preview ? sourceSmall : source;
+  transformed = transformChannels(input, currentA, s.method);
+
+  drawChannels(el("transformedCanvas"), transformed);
+  renderMatrixPanel(steps, currentA, s);
+  renderOrderHint(s);
+  if (!preview || tableN() <= 16) renderTables();
+  drawPlane(currentA);
+  renderPoint(currentA);
+  if (el("moreTools").open) renderCompare(s, input);   // two extra transforms: only when visible
+  showInspector();                                     // pinned values follow the sliders
+}
+
+// Many events per second: redraw at most once per screen frame.
+// A full-quality request always wins over a preview request.
+function scheduleRender(preview) {
+  if (!preview) wantFull = true;
+  if (renderPending) return;
+  renderPending = true;
+  requestAnimationFrame(function () {
+    renderPending = false;
+    const full = wantFull;
+    wantFull = false;
+    render(!full);
+  });
+}
+
+function requestRender() {
+  scheduleRender(false);
+}
+
+// While dragging: a fast preview, then the full quality on release ("change" event).
+function requestPreview() {
+  scheduleRender(true);
+}
+
+// =====================================================================
+// PART 6. IMAGE LOADING, BUTTONS AND EVENTS
+// =====================================================================
+
+// Toolbar message: a short text (errors only) and the details in the tooltip of an (i) icon.
+// textContent is used, so a file name can never inject HTML.
+function showImageMessage(short, detail, isError) {
+  const box = el("imageMsg");
+  box.textContent = short;
+  box.className = isError ? "msg bad" : "msg";
+  el("imageInfo").hidden = (detail === "");
+  el("imageInfoTip").textContent = detail;
+}
+
+// Make the working copy of the picture at the chosen quality, and draw the original.
+// While dragging, a 300 x 300 copy is used (or the working copy itself if it is smaller).
+function buildSource() {
+  source = channelsFromCanvas(picture(quality));
+  sourceSmall = (quality <= PREVIEW_SIZE) ? source : channelsFromCanvas(picture(PREVIEW_SIZE));
+  drawChannels(el("originalCanvas"), source);
+  if (!sourceInfo.photo) sourceInfo.w = sourceInfo.h = quality;   // the sample is drawn at the working size
+  el("origName").textContent = sourceInfo.name;
+  el("origSize").textContent = "(" + sourceInfo.w + " x " + sourceInfo.h + ")";   // the real size is always visible
+  el("origName").parentNode.title = sourceInfo.name + " (" + sourceInfo.w + " x " + sourceInfo.h + ")";
+  if (sourceInfo.photo) {
+    showImageMessage("", "Center square of the photo, working copy " + quality + " x " + quality +
+      " pixels (the original is " + sourceInfo.w + " x " + sourceInfo.h + ").", false);
+  }
+}
+
+// With a display quality of 32 or less, the table size is forced to the image size.
+function syncSizeSelect() {
+  const select = el("sizeSelect");
+  select.disabled = quality <= 32;
+  select.value = String(tableN());
+  select.title = select.disabled ? "Display quality 32 or less: the table shows every pixel" : "Table size";
+}
+
+// New original picture: make the working copy, forget old augmentations, redraw.
+function setSource(maker, info) {
+  picture = maker;
+  sourceInfo = info;
+  buildSource();
+  el("gallery").innerHTML = "";
+  el("augmentCard").hidden = true;
+  render(false);
+}
+
+function useSample() {
+  setSource(makeSampleCanvas, { name: 'Sample "F"', w: quality, h: quality, photo: false });
+  showImageMessage("", "", false);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showImageMessage("Not an image", '"' + file.name + '" is not an image. Choose a PNG, JPG, GIF, BMP or WEBP file.', true);
+    return;
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    showImageMessage("File too large", "The file has " + (file.size / 1048576).toFixed(1) + " MB. The limit is 25 MB.", true);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      if (img.naturalWidth === 0 || img.naturalWidth * img.naturalHeight > MAX_PIXELS) {
+        showImageMessage("Image too big", "This image is empty or too big (more than 50 megapixels).", true);
+        return;
+      }
+      try {
+        // The photo is kept, so the working copy can be remade when the quality changes.
+        setSource(function (size) { return canvasFromImage(img, size); },
+                  { name: file.name, w: img.naturalWidth, h: img.naturalHeight, photo: true });
+      } catch (err) {
+        showImageMessage("Could not read", "Could not read the pixels of this image.", true);
+      }
+    };
+    img.onerror = function () {
+      showImageMessage("Could not open", '"' + file.name + '" could not be opened as an image.', true);
+    };
+    img.src = reader.result;
+  };
+  reader.onerror = function () {
+    showImageMessage("Could not read", "The file could not be read.", true);
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetControls() {
+  el("theta").value = 0;
+  el("kx").value = 1;
+  el("ky").value = 1;
+  el("shear").value = 0;
+  el("order").value = "RSH";
+  el("separate").checked = false;
+  el("reflection").value = "none";
+  el("exampleNote").innerHTML = "";
+}
+
+// Lecture examples: settings, points to check, and the answers on the slides.
+// Each key in settings is the id of a control (slide 18 sets the Reflection select).
+const EXAMPLES = {
+  ex19: { settings: { theta: 120 }, points: [[2, 2]],
+          expected: [[-1 - Math.sqrt(3), -1 + Math.sqrt(3)]], slideText: ["(-1 - √3, -1 + √3)"] },
+  ex18: { settings: { reflection: "yx" }, points: [[3, 4]],
+          expected: [[4, 3]], slideText: ["(4, 3)"] },
+  ex9:  { settings: { shear: 3 }, points: [[0, 2], [2, 2]],
+          expected: [[6, 2], [8, 2]], slideText: ["(6, 2)", "(8, 2)"] }
+};
+
+function runExample(id) {
+  const ex = EXAMPLES[id];
+  resetControls();
+  for (const key in ex.settings) {
+    el(key).value = ex.settings[key];
+  }
+  el("px").value = ex.points[0][0];
+  el("py").value = ex.points[0][1];
+  render(false);
+  let html = "";
+  for (let i = 0; i < ex.points.length; i++) {
+    const p = ex.points[i];
+    const got = applyMatrix(currentA, p);
+    html += "<div>T(" + p[0] + ", " + p[1] + "): slide says <b>" + ex.slideText[i] + "</b> = " + vecText(ex.expected[i]) +
+      "; app computes <b>" + vecText(got) + "</b>" +
+      (nearVecLoose(got, ex.expected[i]) ? ' <span class="ok">&#10003; matches the slide</span>' : ' <span class="bad">&#10007; mismatch</span>') +
+      "</div>";
+  }
+  el("exampleNote").innerHTML = html;
+}
+
+function randomIn(lo, hi) {
+  return lo + Math.random() * (hi - lo);
+}
+
+// ---------- Random augment ----------
+// Each variation: { theta, k, shear, refl, A }. The values are rounded to the slider steps
+// (0.1 degree, 0.01), so a click can load them into the sliders exactly.
+let augments = [];
+let tipIndex = -1;            // which thumbnail tooltip is open (-1 = none)
+let lastPointer = "mouse";    // "touch": the first tap shows the tooltip, the second tap loads
+let toastTimer = null;
+
+function round(x, decimals) {
+  const f = Math.pow(10, decimals);
+  return Math.round(x * f) / f;
+}
+
+// The same steps as the main controls with order "Rotate, Scale, Shear": A = F H S R.
+function augmentSteps(p) {
+  return buildSteps({ order: "RSH", theta: p.theta, kx: p.k, ky: p.k, shear: p.shear, reflection: p.refl });
+}
+
+// Which operations are practically zero (they get no chip, and "none" in the tooltip)?
+function usedOps(p) {
+  return { rot: Math.abs(p.theta) >= 1, scale: Math.abs(p.k - 1) > 0.0101, shear: Math.abs(p.shear) >= 0.02 };
+}
+
+// Colored pill chips in plain words, in the colors of the controls.
+function chipsHTML(p) {
+  const u = usedOps(p);
+  let html = "";
+  if (u.rot)   html += '<span class="pill R">Rotate ' + Math.round(p.theta) + "°</span>";
+  if (u.scale) html += '<span class="pill S">Scale x' + p.k.toFixed(2) + "</span>";
+  if (u.shear) html += '<span class="pill H">Shear ' + p.shear.toFixed(2) + "</span>";
+  if (p.refl === "x2") html += '<span class="pill F">Flip left-right</span>';
+  if (p.refl === "x1") html += '<span class="pill F">Flip top-bottom</span>';
+  return html;
+}
+
+// Tooltip card: the details in plain language, then A and det A.
+function thumbTipHTML(p, i) {
+  const u = usedOps(p);
+  const d = det2x2(p.A);
+  const rot = u.rot ? Math.abs(p.theta).toFixed(1) + "° " + (p.theta > 0 ? "counterclockwise" : "clockwise") : "none";
+  const flip = p.refl === "x2" ? "left-right (reflection through the x2-axis)"
+             : p.refl === "x1" ? "top-bottom (reflection through the x1-axis)" : "none";
+  return "<div><b>Variation #" + (i + 1) + "</b></div>" +
+    '<div><span class="k">Rotation:</span> ' + rot + "</div>" +
+    '<div><span class="k">Scale:</span> ' + (u.scale ? "x" + p.k.toFixed(2) : "none") + "</div>" +
+    '<div><span class="k">Shear:</span> ' + (u.shear ? p.shear.toFixed(2) : "none") + "</div>" +
+    '<div><span class="k">Flip:</span> ' + flip + "</div>" +
+    '<div><span class="k">Order:</span> Rotate, Scale, Shear' + (p.refl !== "none" ? ", then Flip" : "") + "</div>" +
+    '<div style="margin-top:6px">A = ' + matrixHTML(p.A, null, fmt2, "A") + "</div>" +
+    '<div style="margin-top:6px"><span class="detchip ' + detKind(d) + '">det A = ' + fmt2(d) +
+    " (orientation " + (d < 0 ? "flipped" : "preserved") + ")</span></div>";
+}
+
+function showThumbTip(i, x, y) {
+  const tip = el("thumbTip");
+  tip.innerHTML = thumbTipHTML(augments[i], i);
+  tip.hidden = false;
+  tipIndex = i;
+  placeFloating(tip, x, y, 16);
+}
+
+function hideThumbTip() {
+  el("thumbTip").hidden = true;
+  tipIndex = -1;
+}
+
+function showToast(text) {
+  const toast = el("toast");
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toast.hidden = true; }, 2000);
+}
+
+// Load variation i into the controls, so the main images and the matrix card show it.
+function loadAugment(i) {
+  const p = augments[i];
+  resetControls();                        // order Rotate, Scale, Shear; one scale k
+  el("theta").value = p.theta;
+  el("kx").value = p.k;
+  el("ky").value = p.k;
+  el("shear").value = p.shear;
+  el("reflection").value = p.refl;
+  render(false);
+  document.querySelectorAll(".thumb").forEach(function (t, j) { t.classList.toggle("selected", j === i); });
+  hideThumbTip();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  showToast("Loaded #" + (i + 1) + " into the controls");
+}
+
+// Draw the thumbnails with the same A and inverse mapping (black outside the image).
+function showAugments(list) {
+  augments = list;
+  const gallery = el("gallery");
+  gallery.innerHTML = "";
+  const method = checkedValue("method");
+  list.forEach(function (p, i) {
+    p.A = composeSteps(augmentSteps(p));
+    const item = document.createElement("div");
+    item.className = "thumb";
+    item.tabIndex = 0;
+    const canvas = document.createElement("canvas");
+    drawChannels(canvas, transformChannels(sourceSmall, p.A, method));   // 300 x 300 copy: these are thumbnails
+    item.appendChild(canvas);
+    item.insertAdjacentHTML("beforeend", '<span class="badge">' + (i + 1) + '</span><div class="chips">' + chipsHTML(p) + "</div>");
+    item.addEventListener("pointerdown", function (e) { lastPointer = e.pointerType; });
+    item.addEventListener("mousemove", function (e) { if (lastPointer !== "touch") showThumbTip(i, e.clientX, e.clientY); });
+    item.addEventListener("mouseleave", function () { if (lastPointer !== "touch") hideThumbTip(); });
+    item.addEventListener("click", function () {
+      if (lastPointer === "touch" && tipIndex !== i) {       // touch: first tap = tooltip
+        const r = item.getBoundingClientRect();
+        showThumbTip(i, r.left + r.width / 2, r.top + r.height / 2);
+        return;
+      }
+      loadAugment(i);
+    });
+    item.addEventListener("keydown", function (e) { if (e.key === "Enter") loadAugment(i); });
+    gallery.appendChild(item);
+  });
+  el("augmentCard").hidden = false;
+}
+
+function randomAugment() {
+  const list = [];
+  for (let i = 0; i < 6; i++) {
+    // 50% chance of a reflection; if so, the x1-axis or the x2-axis (equally likely).
+    let refl = "none";
+    if (Math.random() < 0.5) refl = (Math.random() < 0.5) ? "x1" : "x2";
+    list.push({ theta: round(randomIn(-30, 30), 1), k: round(randomIn(0.8, 1.2), 2),
+                shear: round(randomIn(-0.3, 0.3), 2), refl: refl });
+  }
+  showAugments(list);
+  el("augmentCard").scrollIntoView({ behavior: "smooth" });
+}
+
+// Any control change: clear the old example answer and redraw.
+function onControlChange() {
+  el("exampleNote").innerHTML = "";
+  requestRender();
+}
+
+// ---------- (?) help tooltips ----------
+// One floating box for all help icons. Mouse: shown on hover, a click keeps it open.
+// Touch: a tap opens it, a second tap (or a tap elsewhere) closes it. Keyboard: shown while focused.
+let helpOwner = null, helpPinned = false;
+
+function helpHTML(text) {
+  const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return safe.replace(/\[\[[^\]]*\],\s*\[[^\]]*\]\]/g, function (m) { return '<span class="mono">' + m + "</span>"; });
+}
+
+// Below the icon if there is room, else above it; always inside the window.
+function placeHelp(btn) {
+  const tip = el("helpTip"), r = btn.getBoundingClientRect();
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = r.left + r.width / 2 - w / 2;
+  let top = r.bottom + 8;
+  if (top + h > window.innerHeight - 8) top = r.top - h - 8;
+  tip.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + "px";
+}
+
+function showHelp(btn) {
+  if (helpOwner && helpOwner !== btn) helpOwner.setAttribute("aria-expanded", "false");
+  const tip = el("helpTip");
+  tip.innerHTML = helpHTML(btn.dataset.help);
+  tip.hidden = false;
+  helpOwner = btn;
+  btn.setAttribute("aria-expanded", "true");
+  placeHelp(btn);
+}
+
+function hideHelp() {
+  el("helpTip").hidden = true;
+  if (helpOwner) helpOwner.setAttribute("aria-expanded", "false");
+  helpOwner = null;
+  helpPinned = false;
+}
+
+function setupHelp() {
+  document.querySelectorAll(".help").forEach(function (btn) {
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("mouseenter", function () { if (!helpPinned) showHelp(btn); });
+    btn.addEventListener("mouseleave", function () { if (!helpPinned && document.activeElement !== btn) hideHelp(); });
+    btn.addEventListener("focus", function () { if (!helpPinned) showHelp(btn); });
+    btn.addEventListener("blur", function () { if (helpOwner === btn) hideHelp(); });
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (helpOwner === btn && helpPinned) { hideHelp(); return; }
+      showHelp(btn);
+      helpPinned = true;
+    });
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!e.target.closest(".help")) hideHelp();       // a tap or click elsewhere closes it
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideHelp(); });
+  window.addEventListener("scroll", function () { if (helpOwner) placeHelp(helpOwner); }, { passive: true });
+  window.addEventListener("resize", function () { if (helpOwner) placeHelp(helpOwner); });
+}
+
+// ---------- "What is this?" card: open on the first visit, remembers when it was closed ----------
+const INTRO_KEY = "math304-intro-closed";
+function setupIntro() {
+  const intro = el("intro");
+  try {
+    if (localStorage.getItem(INTRO_KEY) === "1") intro.open = false;
+  } catch (e) { /* storage blocked (for example some file:// settings): just keep it open */ }
+  intro.addEventListener("toggle", function () {
+    try { localStorage.setItem(INTRO_KEY, intro.open ? "0" : "1"); } catch (e) { /* ignore */ }
+    fitSmallTable();
+  });
+}
+
+function setup() {
+  setupIntro();
+  setupHelp();
+  // Sliders: fast preview while dragging ("input"), full quality on release ("change").
+  ["theta", "kx", "ky", "shear"].forEach(function (id) {
+    el(id).addEventListener("input", function () {
+      el("exampleNote").innerHTML = "";
+      requestPreview();
+    });
+    el(id).addEventListener("change", requestRender);
+  });
+  el("order").addEventListener("input", onControlChange);
+  el("reflection").addEventListener("input", onControlChange);
+  el("separate").addEventListener("change", function () {
+    el("ky").value = el("kx").value;   // start from the same value as kx
+    onControlChange();
+  });
+  document.querySelectorAll('input[name="method"]').forEach(function (radio) {
+    radio.addEventListener("change", requestRender);
+  });
+  document.querySelectorAll('input[name="tableSource"], input[name="channel"]').forEach(function (radio) {
+    radio.addEventListener("change", function () { renderTables(); showInspector(); });
+  });
+  el("sizeSelect").addEventListener("input", function () {
+    N = Number(el("sizeSelect").value);
+    renderTables();
+  });
+  el("qualitySelect").addEventListener("input", function () {
+    quality = Number(el("qualitySelect").value);
+    syncSizeSelect();
+    buildSource();
+    render(false);
+  });
+  window.addEventListener("resize", fitSmallTable);
+  setupCellTip(el("pixelTable"));
+  setupCellTip(el("bigTable"));
+  document.addEventListener("pointerdown", function (e) {
+    if (!e.target.closest(".thumb")) hideThumbTip();      // touch: tap elsewhere closes the tooltip
+  });
+  el("expandBtn").addEventListener("click", function () {
+    el("zoom").value = 1;
+    el("tableDialog").showModal();
+    renderTables();
+  });
+  el("zoom").addEventListener("input", updateBigSize);   // only the cell size changes
+  window.addEventListener("resize", function () {
+    if (el("tableDialog").open) updateBigSize();
+  });
+  el("closeDialog").addEventListener("click", function () { el("tableDialog").close(); });
+  el("tableDialog").addEventListener("click", function (e) {
+    if (e.target === el("tableDialog")) el("tableDialog").close();   // click on the dark backdrop
+  });
+  setupInspector("originalCanvas");
+  setupInspector("transformedCanvas");
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") hideInspector();
+  });
+  el("moreTools").addEventListener("toggle", requestRender);
+  el("px").addEventListener("input", requestRender);
+  el("py").addEventListener("input", requestRender);
+  el("pointBtn").addEventListener("click", requestRender);
+  el("resetBtn").addEventListener("click", function () { resetControls(); render(false); });
+  el("sampleBtn").addEventListener("click", function () {
+    el("fileInput").value = "";
+    useSample();
+  });
+  el("fileInput").addEventListener("change", function () { handleFile(el("fileInput").files[0]); });
+  el("ex19").addEventListener("click", function () { runExample("ex19"); });
+  el("ex18").addEventListener("click", function () { runExample("ex18"); });
+  el("ex9").addEventListener("click", function () { runExample("ex9"); });
+  el("augmentBtn").addEventListener("click", randomAugment);
+
+  runSelfTests();
+  runReflectionTests();
+  // Short, muted test result in the corner (details are in the console).
+  const status = el("testStatus");
+  status.textContent = (testsPassed === testsTotal ? "✓ " : "✗ ") + testsPassed + "/" + testsTotal + " tests";
+  status.title = "console.assert self-tests; details in the browser console (F12)";
+  status.className = (testsPassed === testsTotal) ? "tests" : "tests bad";
+
+  useSample();
+}
+
+setup();
+</script>
+</body>
+</html>
