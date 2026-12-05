@@ -5,7 +5,7 @@ is a matrix of numbers; rotating, scaling, shearing or reflecting it is a linear
 and every transformed copy is a new training image with the same label. Built for MATH-304: Linear Transformations and
 Change of Basis, using the notation and matrices of the lecture.
 
-**Live demo:** [Open the app](https://YOUR-NAME.github.io/YOUR-REPO/)
+**Live demo:** [Open the app](https://janaalshammari.github.io/image-augmentation-linear-transformations/)
 
 Just click the link. Nothing to download or install. It works in any modern browser.
 
