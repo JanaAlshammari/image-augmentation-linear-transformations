@@ -81,5 +81,3 @@ When the page loads, 19 `console.assert` tests run: slides 9, 18 and 19, det of 
 "BA means A first", image tests, and the reflections (origin = −I with det +1, T(2,3) = (−2,−3) through the origin,
 (2,3) → (2,−3) through the x1-axis, det −1 for the other three). The corner shows "✓ 19/19 tests".
 Details are in the browser console (F12).
-
-Code written with AI assistance and verified by the group.
