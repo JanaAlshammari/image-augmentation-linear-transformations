@@ -5,7 +5,7 @@ is a matrix of numbers; rotating, scaling, shearing or reflecting it is a linear
 and every transformed copy is a new training image with the same label. Built for MATH-304: Linear Transformations and
 Change of Basis, using the notation and matrices of the lecture.
 
-**Live demo:** _link coming soon_ (for now, open `index.html` locally).
+**Live demo:** [Open the live demo](https://janaalshammari.github.io/image-augmentation-linear-transformations/)
 
 - **Logo** at the left of the title: a rounded blue-to-violet square with a white 3 x 3 grid that is sheared and rotated
   into a parallelogram, a picture of a linear transformation. The same inline SVG is the favicon (a data URI), so the page
@@ -93,12 +93,7 @@ In a normal browser window the images shrink a little so the main screen still f
 
 ## Self-tests
 
-When the page loads, 19 `console.assert` tests run: slides 9, 18 and 19, det of a rotation = 1, A·A⁻¹ = I,
-"BA means A first", image tests, and the reflections (origin = −I with det +1, T(2,3) = (−2,−3) through the origin,
-(2,3) → (2,−3) through the x1-axis, det −1 for the other three). The corner shows "✓ 19/19 tests".
-Details are in the browser console (F12).
-
-Built by Jana Alshammari for the MATH-304 project.
+Each time the page loads, the app checks its own math with 19 automatic tests. They include the lecture examples (slides 9, 18 and 19), that a rotation has determinant 1, that A times its inverse gives the identity matrix, and that each reflection gives the expected matrix. The result appears in the corner of the page as "✓ 19/19 tests". Details are in the browser console (F12).
 
 ## Author
 
