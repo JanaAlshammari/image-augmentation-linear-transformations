@@ -5,9 +5,16 @@ is a matrix of numbers; rotating, scaling, shearing or reflecting it is a linear
 and every transformed copy is a new training image with the same label. Built for MATH-304: Linear Transformations and
 Change of Basis, using the notation and matrices of the lecture.
 
-**Live demo:** [Open the app](https://janaalshammari.github.io/image-augmentation-linear-transformations/)
+**Live demo:** _link coming soon_ (for now, open `index.html` locally).
 
-Just click the link. Nothing to download or install. It works in any modern browser.
+- **Logo** at the left of the title: a rounded blue-to-violet square with a white 3 x 3 grid that is sheared and rotated
+  into a parallelogram, a picture of a linear transformation. The same inline SVG is the favicon (a data URI), so the page
+  needs no image files. The browser tab reads "Linear Transformations of an Image".
+- **Light and dark mode:** the sun / moon button in the header. The first visit follows the system setting
+  (prefers-color-scheme); a click switches the theme with a short color fade, and the choice is remembered (localStorage,
+  ignored if the browser blocks it). Every color is a CSS variable with a light and a dark value; in dark mode the
+  transformation colors are slightly lighter. The pictures keep their own colors and the outside of a transformed image stays
+  black. All text has a contrast of at least 4.5:1 in both themes, including the numbers in the heat-map cells.
 
 - **"What is this?" card** under the header: three short steps (image = matrix, transformation = 2x2 matrix, new training
   image with the same label). It is open on the first visit; when you close it, the browser remembers that (localStorage,
@@ -22,7 +29,12 @@ Just click the link. Nothing to download or install. It works in any modern brow
 - **Image matrix:** the card fills the right column and the whole N x N table (8, 16, 32 or 64) always fits without scrollbars:
   the square cells are sized from the space available. Cells of about 24 px or more show their numbers; smaller cells
   (usually N = 32 and 64) form a color heat map, and hovering over a cell shows its row, column and value.
-  Gray / R / G / B, Original / Transformed, a thin 0-255 legend, and a full-window, zoomable **Expand** view.
+  Gray / R / G / B, Original / Transformed and a thin 0-255 legend.
+- **Expand view:** the Original table (left) and the Transformed table (right) side by side, with the same channel and N
+  (both can be changed inside the view). One zoom for both: the slider, the − / + buttons and **Fit** (both tables fit the
+  window; small cells are a heat map, numbers appear once the zoom makes the cells big enough). Scrolling one panel scrolls the
+  other, and hovering a cell marks the same cell in both tables with a tooltip like
+  "(row 3, col 5): original 131, transformed 126". Close with the Close button, the Escape key or a click outside.
 - **Pixel sampling:** "Blocky (nearest)" or "Smooth (bilinear)", the way a new pixel is read between old pixels.
 - **Display quality** 16, 32, 64, 128, 256, 400, 600 or 800 px (default 600), each labeled with its resolution, e.g. "600 px (600 x 600)".
   At 16, 32 and 64 px the pictures are drawn with crisp square pixels, so the image visibly *is* the matrix.
@@ -33,13 +45,15 @@ Just click the link. Nothing to download or install. It works in any modern brow
   control colors: violet "Rotate 17°", emerald "Scale x1.08", amber "Shear -0.12", pink "Flip left-right" / "Flip top-bottom"
   (near-zero operations get no chip). Hover (or tap) for a card with the details, A and det A. **Click a thumbnail to load it into
   the controls**: the sliders, the Reflection select, the main images and the matrix card then show exactly that variation.
-- **Below the fold:** the Random augment card and a **More tools** section (plane view with the unit square, point checker,
+- **Below the fold:** the Random augment card and a **More tools** section (plane view with the unit square, a point checker whose
+  result A(x, y) updates live while you type or move a slider,
   the lecture examples from slides 9, 18 and 19, and a side-by-side comparison of both orders).
 - **Color code:** rotation = violet, scaling = emerald, shear = amber, reflection = pink, final A = blue.
 
 Earlier versions are kept: `index-v1.html` (detailed grayscale version), `index-v2.html` (simplified grayscale version),
 `backup/index-v3.html` (color version with flip buttons), `backup/index-v4.html` (Reflection select, scrolling table) and
-`backup/index-v6.html` (auto-fit table and new augment card, before the intro card and help icons).
+`backup/index-v6.html` (auto-fit table and new augment card, before the intro card and help icons) and
+`backup/index-v7.html` (intro card and help icons, before the logo, dark mode and the side-by-side Expand view).
 
 ## How to run
 
@@ -83,3 +97,12 @@ When the page loads, 19 `console.assert` tests run: slides 9, 18 and 19, det of 
 "BA means A first", image tests, and the reflections (origin = −I with det +1, T(2,3) = (−2,−3) through the origin,
 (2,3) → (2,−3) through the x1-axis, det −1 for the other three). The corner shows "✓ 19/19 tests".
 Details are in the browser console (F12).
+
+Built by Jana Alshammari for the MATH-304 project.
+
+## Author
+
+Built by Jana Alshammari for the MATH-304 project.
+
+- GitHub: [github.com/JanaAlshammari](https://github.com/JanaAlshammari)
+- LinkedIn: [linkedin.com/in/jana-alshammari-516925339](https://www.linkedin.com/in/jana-alshammari-516925339)

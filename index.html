@@ -2,19 +2,108 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>MATH-304: Linear Transformations of an Image</title>
+<title>Linear Transformations of an Image</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f86f7'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='10' fill='url%28%23g%29'/%3E%3Crect x='0.5' y='0.5' width='39' height='39' rx='9.5' fill='none' stroke='%23fff' stroke-opacity='0.22'/%3E%3Cg transform='translate%2820 20%29 rotate%28-10%29 skewX%28-17%29' fill='%23fff'%3E%3Crect x='-9.4' y='-9.4' width='5.2' height='5.2' rx='1.3' fill-opacity='0.95'/%3E%3Crect x='-2.6' y='-9.4' width='5.2' height='5.2' rx='1.3' fill-opacity='0.7'/%3E%3Crect x='4.2' y='-9.4' width='5.2' height='5.2' rx='1.3' fill-opacity='0.95'/%3E%3Crect x='-9.4' y='-2.6' width='5.2' height='5.2' rx='1.3' fill-opacity='0.7'/%3E%3Crect x='-2.6' y='-2.6' width='5.2' height='5.2' rx='1.3' fill-opacity='1'/%3E%3Crect x='4.2' y='-2.6' width='5.2' height='5.2' rx='1.3' fill-opacity='0.7'/%3E%3Crect x='-9.4' y='4.2' width='5.2' height='5.2' rx='1.3' fill-opacity='0.95'/%3E%3Crect x='-2.6' y='4.2' width='5.2' height='5.2' rx='1.3' fill-opacity='0.7'/%3E%3Crect x='4.2' y='4.2' width='5.2' height='5.2' rx='1.3' fill-opacity='0.95'/%3E%3C/g%3E%3C/svg%3E">
+<script>
+  // Theme before the first paint (no flash): the saved choice, else the system setting.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("math304-theme"); } catch (e) { /* storage blocked */ }
+    if (t !== "light" && t !== "dark") t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 <style>
   /* ---------- One color per transformation, used everywhere ---------- */
+  /* Every color is a variable. Light theme first, dark theme below (html[data-theme="dark"]). */
   :root {
+    color-scheme: light;
     --rot: #7c3aed;     /* rotation  = violet  */
     --scl: #10b981;     /* scaling   = emerald */
     --shr: #f59e0b;     /* shear     = amber   */
     --flip: #ec4899;    /* flips     = pink    */
     --blue: #2563eb;    /* the final matrix A, focus, active toggles */
+    /* darker variants of the same colors for TEXT, so it has a contrast of at least 4.5:1 */
+    --rot-text: #6d28d9; --scl-text: #047857; --shr-text: #b45309; --flip-text: #be185d; --blue-text: #1d4ed8;
     --text: #1e293b;
-    --muted: #64748b;
+    --muted: #556070;
     --line: #e2e8f0;
     --danger: #dc2626;
+    --ok: #15803d;
+    --bg1: #f5f3ff; --bg2: #eff6ff;
+    --card: #ffffff;
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(76, 29, 149, 0.07);
+    --field: #ffffff;             /* buttons, selects, toggles */
+    --hover: #f8fafc;
+    --border: #d6dae1;
+    --border-soft: #cbd5e1;
+    --track: #e2e8f0;             /* empty part of a slider */
+    --knob: #ffffff;
+    --accent-bg: #2563eb;         /* selected toggle, white text */
+    --primary-a: #2563eb; --primary-b: #7c3aed;
+    --h1-a: #2563eb; --h1-b: #7c3aed;
+    --logo-text: #3730a3;
+    --bracket: #475569;
+    --tint-R: #f5f3ff; --tint-S: #ecfdf5; --tint-H: #fffbeb; --tint-F: #fdf2f8; --tint-A: #eff6ff;
+    --abox-bg: #f8fbff;
+    --chip-pos-bg: #dcfce7; --chip-pos: #166534;
+    --chip-neg-bg: #fce7f3; --chip-neg: #be185d;
+    --chip-zero-bg: #dc2626;
+    --refl-border: #f9a8d4; --refl-text: #9d174d;
+    --pop: #ffffff; --pop-border: #e0e7ff; --pop-shadow: rgba(30, 27, 75, 0.2);
+    --mono-bg: #f1f5f9;
+    --tip-bg: #1e293b; --tip-text: #ffffff;      /* small dark tooltips and the toast */
+    --badge-bg: rgba(255, 255, 255, 0.92);
+    --backdrop: rgba(30, 27, 75, 0.35);
+    --panel-bg: #fbfcfe;
+    --hot: #0f172a;
+    /* plane view canvas */
+    --cv-bg: #ffffff; --cv-grid: #eef0f4; --cv-axis: #94a3b8; --cv-label: #64748b; --cv-outline: #ffffff;
+    --cv-square: rgba(100, 116, 139, 0.10); --cv-image: rgba(37, 99, 235, 0.14);
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --rot: #a78bfa; --scl: #34d399; --shr: #fbbf24; --flip: #f472b6; --blue: #60a5fa;
+    --rot-text: #b9a3fb; --scl-text: #4ade9f; --shr-text: #fcc94a; --flip-text: #f78fc6; --blue-text: #7cb5fb;
+    --text: #e7e9f3;
+    --muted: #a0a8bd;
+    --line: #272d47;
+    --danger: #f87171;
+    --ok: #4ade80;
+    --bg1: #0f1220; --bg2: #121628;
+    --card: #171b2e;
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+    --field: #1e233a;
+    --hover: #232944;
+    --border: #343b5c;
+    --border-soft: #3c4466;
+    --track: #2c3350;
+    --knob: #e7e9f3;
+    --accent-bg: #3b63d9;
+    --primary-a: #3b63d9; --primary-b: #6d45d6;
+    --h1-a: #8fb3fb; --h1-b: #c4b5fd;
+    --logo-text: #c7d2fe;
+    --bracket: #8b95ad;
+    --tint-R: rgba(167, 139, 250, 0.13); --tint-S: rgba(52, 211, 153, 0.11); --tint-H: rgba(251, 191, 36, 0.11);
+    --tint-F: rgba(244, 114, 182, 0.12); --tint-A: rgba(96, 165, 250, 0.12);
+    --abox-bg: #141a31;
+    --chip-pos-bg: rgba(52, 211, 153, 0.16); --chip-pos: #6ee7b7;
+    --chip-neg-bg: rgba(244, 114, 182, 0.17); --chip-neg: #f9a8d4;
+    --chip-zero-bg: #b91c1c;
+    --refl-border: rgba(244, 114, 182, 0.5); --refl-text: #f9a8d4;
+    --pop: #1e233a; --pop-border: #343b5c; --pop-shadow: rgba(0, 0, 0, 0.55);
+    --mono-bg: #2a3050;
+    --tip-bg: #e7e9f3; --tip-text: #0f1220;
+    --badge-bg: rgba(15, 18, 32, 0.85);
+    --backdrop: rgba(0, 0, 0, 0.6);
+    --panel-bg: #141829;
+    --hot: #ffffff;
+    --cv-bg: #12162a; --cv-grid: #20263f; --cv-axis: #5d6787; --cv-label: #a0a8bd; --cv-outline: #12162a;
+    --cv-square: rgba(148, 163, 184, 0.12); --cv-image: rgba(96, 165, 250, 0.2);
+  }
+  /* short, smooth color change when the theme button is pressed (only then, so sliders stay fast) */
+  html.themeAnim *, html.themeAnim *::before, html.themeAnim *::after {
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -24,22 +113,30 @@
     min-height: 100vh;
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     color: var(--text);
-    background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%) fixed;
+    background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%) fixed;
   }
   h2 { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
   h3 { font-size: 16px; font-weight: 600; margin: 0; }
   .muted { color: var(--muted); }
   .small { font-size: 13px; }
   .bad { color: var(--danger); }
-  .ok { color: #15803d; }
+  .ok { color: var(--ok); }
 
   /* ---------- Header ---------- */
   header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  /* Logo: a 3 x 3 grid after a shear and a rotation (a picture of a linear transformation) */
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo { display: flex; align-items: center; flex: none; }
+  .logo svg { width: 40px; height: 40px; display: block; filter: drop-shadow(0 2px 5px rgba(79, 70, 229, 0.25)); }
+  /* sun / moon button: shows the moon in light mode (go dark) and the sun in dark mode (go light) */
+  .btn.iconBtn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 34px; padding: 0; }
+  .btn.iconBtn svg { width: 18px; height: 18px; flex: none; }
+  html[data-theme="dark"] .iconBtn .moon, html:not([data-theme="dark"]) .iconBtn .sun { display: none; }
   h1 {
     margin: 0;
     font-size: 24px;
     font-weight: 700;
-    background: linear-gradient(90deg, var(--blue), var(--rot));
+    background: linear-gradient(90deg, var(--h1-a), var(--h1-b));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -51,7 +148,7 @@
   .intro summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
                    padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--text); }
   .intro summary::-webkit-details-marker { display: none; }
-  .intro summary::before { content: "\25B8"; color: var(--blue); font-size: 12px; transition: transform 0.15s; }
+  .intro summary::before { content: "\25B8"; color: var(--blue-text); font-size: 12px; transition: transform 0.15s; }
   .intro[open] summary::before { transform: rotate(90deg); }
   .intro summary .muted { font-weight: 400; font-size: 13px; }
   .introSteps { list-style: none; margin: 0; padding: 2px 16px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -64,20 +161,26 @@
 
   /* ---------- (?) help icons; the text is shown in one floating box (#helpTip) ---------- */
   .help { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0;
-          margin: 0 0 0 4px; border-radius: 50%; border: 1px solid #cbd5e1; background: #fff; color: var(--muted);
+          margin: 0 0 0 4px; border-radius: 50%; border: 1px solid var(--border-soft); background: var(--field); color: var(--muted);
           font: 600 10.5px/1 system-ui, "Segoe UI", Arial, sans-serif; cursor: help; vertical-align: middle; }
-  .help:hover, .help[aria-expanded="true"] { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
-  .helpTip { position: fixed; z-index: 50; max-width: 290px; background: #fff; color: var(--text);
+  .help:hover, .help[aria-expanded="true"] { border-color: var(--blue); color: var(--blue-text); background: var(--tint-A); }
+  .helpTip { position: fixed; z-index: 50; max-width: 290px; background: var(--pop); color: var(--text);
              font: 13px/1.5 system-ui, "Segoe UI", Arial, sans-serif; padding: 9px 12px; border-radius: 10px;
-             box-shadow: 0 10px 30px rgba(30, 27, 75, 0.2); border: 1px solid #e0e7ff; pointer-events: none; }
-  .helpTip .mono { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; background: #f1f5f9; padding: 0 3px; border-radius: 4px; white-space: nowrap; }
+             box-shadow: 0 10px 30px var(--pop-shadow); border: 1px solid var(--pop-border); pointer-events: none; }
+  .helpTip .mono { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; background: var(--mono-bg); padding: 0 3px; border-radius: 4px; white-space: nowrap; }
   .lab { display: inline-flex; align-items: center; white-space: nowrap; min-width: 0; }
   /* toolbar fields: a small label (with its (?)) above the control */
   .field { display: flex; flex-direction: column; gap: 2px; }
   .fieldLabel { display: flex; align-items: center; font-size: 12px; color: var(--muted); line-height: 16px; }
   .field select { font-size: 13.5px; padding: 3px 4px; }
   .field .seg label { padding: 3px 7px; font-size: 13px; }
-  footer.foot { margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+  footer.foot { margin-top: 18px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  footer.foot p { margin: 0; }
+  .credit { display: inline-flex; align-items: center; gap: 8px; }
+  .social { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px;
+            color: var(--muted); transition: color 0.15s, background-color 0.15s; }
+  .social svg { width: 16px; height: 16px; display: block; }
+  .social:hover, .social:focus-visible { color: var(--blue-text); background: var(--tint-A); }
   .tests { font-size: 12px; color: var(--muted); cursor: help; }
   .headRight { display: flex; align-items: center; gap: 10px; }
 
@@ -85,9 +188,9 @@
   .main { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
   .left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .card {
-    background: #fff;
+    background: var(--card);
     border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(76, 29, 149, 0.07);
+    box-shadow: var(--card-shadow);
     padding: 14px 16px;
     min-width: 0;
   }
@@ -98,32 +201,32 @@
     font-size: 15px;
     padding: 6px 14px;
     border-radius: 9px;
-    border: 1px solid #d6dae1;
-    background: #fff;
+    border: 1px solid var(--border);
+    background: var(--field);
     color: var(--text);
     cursor: pointer;
     white-space: nowrap;
   }
-  .btn:hover { background: #f8fafc; }
-  .btn.primary { border-color: transparent; color: #fff; background: linear-gradient(90deg, var(--blue), var(--rot)); }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { border-color: transparent; color: #fff; background: linear-gradient(90deg, var(--primary-a), var(--primary-b)); }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.small { font-size: 13px; padding: 3px 10px; }
   select, input[type=number] {
     font: inherit;
     font-size: 15px;
     padding: 5px 8px;
-    border: 1px solid #d6dae1;
+    border: 1px solid var(--border);
     border-radius: 9px;
-    background: #fff;
+    background: var(--field);
     color: var(--text);
   }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
   /* ---------- Segmented toggle (radio buttons) ---------- */
-  .seg { display: inline-flex; border: 1px solid #d6dae1; border-radius: 9px; overflow: hidden; background: #fff; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--field); }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
   .seg label { padding: 4px 11px; font-size: 14px; cursor: pointer; color: var(--muted); }
-  .seg input:checked + label { background: var(--blue); color: #fff; }
+  .seg input:checked + label { background: var(--accent-bg); color: #fff; }
   .seg input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: -2px; }
 
   /* ---------- Toolbar ---------- */
@@ -162,33 +265,33 @@
     height: 6px;
     border-radius: 3px;
     accent-color: var(--c);
-    background: linear-gradient(to right, var(--c) 0%, var(--c) var(--fill, 50%), #e2e8f0 var(--fill, 50%), #e2e8f0 100%);
+    background: linear-gradient(to right, var(--c) 0%, var(--c) var(--fill, 50%), var(--track) var(--fill, 50%), var(--track) 100%);
   }
   .control input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 18px; height: 18px; border-radius: 50%;
-    background: #fff; border: 3px solid var(--c); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); cursor: pointer;
+    background: var(--knob); border: 3px solid var(--c); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); cursor: pointer;
   }
   .control input[type=range]::-moz-range-thumb {
     width: 12px; height: 12px; border-radius: 50%;
-    background: #fff; border: 3px solid var(--c); cursor: pointer;
+    background: var(--knob); border: 3px solid var(--c); cursor: pointer;
   }
-  .rot { --c: var(--rot); }  .rot label { color: var(--rot); }
-  .scl { --c: var(--scl); }  .scl label { color: var(--scl); }
-  .shr { --c: var(--shr); }  .shr label { color: var(--shr); }
+  .rot { --c: var(--rot); }  .rot label { color: var(--rot-text); }
+  .scl { --c: var(--scl); }  .scl label { color: var(--scl-text); }
+  .shr { --c: var(--shr); }  .shr label { color: var(--shr-text); }
 
   .actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
   .spacer { flex: 1; }
   /* Reflection select: pink like the letter F */
-  .reflLabel { font-size: 15px; font-weight: 600; color: var(--flip); white-space: nowrap; }
-  #reflection { flex: 1; min-width: 0; font-size: 14px; border-color: #f9a8d4; color: #9d174d; }
-  .reflNote { margin-top: 3px; font-size: 13px; font-weight: 600; color: #be185d; }
+  .reflLabel { font-size: 15px; font-weight: 600; color: var(--flip-text); white-space: nowrap; }
+  #reflection { flex: 1; min-width: 0; font-size: 14px; border-color: var(--refl-border); color: var(--refl-text); }
+  .reflNote { margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--flip-text); }
 
   /* toggle switch made from a checkbox */
   .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .switch input { position: absolute; opacity: 0; }
-  .switch .track { width: 32px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background 0.15s; }
-  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+  .switch .track { width: 32px; height: 18px; border-radius: 999px; background: var(--border-soft); position: relative; transition: background 0.15s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--knob); transition: left 0.15s; }
   .switch input:checked + .track { background: var(--scl); }
   .switch input:checked + .track::after { left: 16px; }
   .switch input:focus-visible + .track { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -203,8 +306,8 @@
     display: inline-table;
     vertical-align: middle;
     border-collapse: separate;
-    border-left: 2px solid #475569;
-    border-right: 2px solid #475569;
+    border-left: 2px solid var(--bracket);
+    border-right: 2px solid var(--bracket);
     border-radius: 5px;
     font-family: Consolas, "Courier New", monospace;
     font-size: 15px;
@@ -212,24 +315,24 @@
   table.mat td { padding: 0 5px; text-align: right; }
   .matBox { display: inline-block; vertical-align: middle; text-align: center; margin: 1px 2px; }
   .matBox .cap { font-size: 12px; font-weight: 600; }
-  .tint-R table.mat { border-color: var(--rot);  background: #f5f3ff; }
-  .tint-S table.mat { border-color: var(--scl);  background: #ecfdf5; }
-  .tint-H table.mat { border-color: var(--shr);  background: #fffbeb; }
-  .tint-F table.mat { border-color: var(--flip); background: #fdf2f8; }
+  .tint-R table.mat { border-color: var(--rot);  background: var(--tint-R); }
+  .tint-S table.mat { border-color: var(--scl);  background: var(--tint-S); }
+  .tint-H table.mat { border-color: var(--shr);  background: var(--tint-H); }
+  .tint-F table.mat { border-color: var(--flip); background: var(--tint-F); }
   .tint-A table.mat { border-color: var(--blue); }
-  .L-R { color: var(--rot); }  .L-S { color: var(--scl); }  .L-H { color: var(--shr); }  .L-F { color: var(--flip); }  .L-A { color: var(--blue); }
+  .L-R { color: var(--rot-text); }  .L-S { color: var(--scl-text); }  .L-H { color: var(--shr-text); }  .L-F { color: var(--flip-text); }  .L-A { color: var(--blue-text); }
 
   /* ---------- The final matrix A (blue accent border) ---------- */
-  .abox { border: 2px solid var(--blue); border-radius: 12px; padding: 8px 12px; background: #f8fbff; }
+  .abox { border: 2px solid var(--blue); border-radius: 12px; padding: 8px 12px; background: var(--abox-bg); }
   .formulaRow { display: flex; align-items: center; gap: 10px; }
   .formula { font-size: 20px; font-weight: 700; font-family: Consolas, "Courier New", monospace; }
   .factors { margin-top: 4px; font-size: 13px; }
   .factors table.mat { font-size: 12px; }
   .detRow { margin-top: 4px; display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 26px; }
   .detchip { border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; white-space: nowrap; font-family: Consolas, "Courier New", monospace; }
-  .detchip.pos  { background: #dcfce7; color: #166534; }
-  .detchip.neg  { background: #fce7f3; color: #be185d; }
-  .detchip.zero { background: var(--danger); color: #fff; }
+  .detchip.pos  { background: var(--chip-pos-bg); color: var(--chip-pos); }
+  .detchip.neg  { background: var(--chip-neg-bg); color: var(--chip-neg); }
+  .detchip.zero { background: var(--chip-zero-bg); color: #fff; }
   .warnText { color: var(--danger); font-weight: 700; }
 
   /* ---------- Image matrix table ---------- */
@@ -250,31 +353,43 @@
   table.pixels.fit { border-spacing: var(--gap, 1px); }
   table.pixels.fit td { width: var(--cell); min-width: var(--cell); max-width: var(--cell); height: var(--cell);
                         font-size: var(--font); line-height: 1; overflow: hidden; border-radius: var(--radius, 3px); }
-  .cellTip { position: fixed; z-index: 20; background: #1e293b; color: #fff; font-size: 12px; padding: 4px 8px;
+  .cellTip { position: fixed; z-index: 20; background: var(--tip-bg); color: var(--tip-text); font-size: 12px; padding: 4px 8px;
              border-radius: 6px; pointer-events: none; white-space: nowrap; }
   /* (i) icon with a tooltip */
   .info { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
-          width: 18px; height: 18px; border-radius: 50%; border: 1px solid #cbd5e1; color: var(--muted);
+          width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border-soft); color: var(--muted);
           font: italic 600 12px Georgia, serif; cursor: help; }
   .info .infoTip { display: none; position: absolute; top: 24px; right: -8px; width: 300px; z-index: 30;
-                   background: #fff; color: var(--text); font: 13px/1.45 system-ui, "Segoe UI", Arial, sans-serif;
-                   padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 30px rgba(30, 27, 75, 0.2); }
+                   background: var(--pop); color: var(--text); font: 13px/1.45 system-ui, "Segoe UI", Arial, sans-serif;
+                   padding: 10px 12px; border-radius: 10px; box-shadow: 0 10px 30px var(--pop-shadow); border: 1px solid var(--pop-border); }
   .info:hover .infoTip, .info:focus .infoTip { display: block; }
 
-  /* Expand: a full-window view; --cell and --font are set in JS from the window size and the zoom slider */
-  dialog { border: none; border-radius: 16px; padding: 14px 18px; box-shadow: 0 20px 60px rgba(30, 27, 75, 0.3);
-           width: calc(100vw - 24px); height: calc(100vh - 24px); max-width: none; max-height: none; }
+  /* Expand: a full-window view with the Original and the Transformed table side by side.
+     --cell and --font are set in JS from the panel size and the shared zoom. */
+  dialog { border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; box-shadow: 0 20px 60px var(--pop-shadow);
+           width: calc(100vw - 24px); height: calc(100vh - 24px); max-width: none; max-height: none;
+           background: var(--card); color: var(--text); }
   dialog[open] { display: flex; flex-direction: column; }
-  dialog::backdrop { background: rgba(30, 27, 75, 0.35); }
-  .dialogHead { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-  .dialogHead h2 { font-size: 17px; }
-  .dialogBody { flex: 1; min-height: 0; overflow: auto; }
+  dialog::backdrop { background: var(--backdrop); }
+  .dialogHead { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .dialogHead h2 { font-size: 17px; margin: 0; }
+  .dialogHead select { font-size: 14px; padding: 2px 6px; }
+  .zoomGroup { display: inline-flex; align-items: center; gap: 6px; }
+  .zoomGroup .btn.small { min-width: 30px; }
+  #zoom { width: 150px; accent-color: var(--blue); }
+  .dialogLabel { margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dualBody { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line);
+           border-radius: 12px; padding: 8px 10px; background: var(--panel-bg); }
+  .panel h3 { margin-bottom: 6px; font-size: 15px; }
+  .panelScroll { flex: 1; min-height: 0; overflow: auto; }
+  table.pixels td.hot { outline: 2px solid var(--hot); outline-offset: -2px; }
 
   /* Pixel inspector */
   .hl { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1px #0f172a, inset 0 0 0 1px #0f172a;
         pointer-events: none; border-radius: 2px; }
-  .inspector { position: fixed; z-index: 10; background: #fff; border-radius: 12px; padding: 10px 12px;
-               box-shadow: 0 10px 30px rgba(30, 27, 75, 0.25); font-size: 13px; pointer-events: none; }
+  .inspector { position: fixed; z-index: 10; background: var(--pop); color: var(--text); border-radius: 12px; padding: 10px 12px;
+               border: 1px solid var(--pop-border); box-shadow: 0 10px 30px var(--pop-shadow); font-size: 13px; pointer-events: none; }
   table.pixels.insp { margin: 6px 0; }
   table.pixels.insp td { min-width: 34px; height: 22px; font-size: 12px; border-radius: 3px; }
 
@@ -288,22 +403,22 @@
   .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
   @media (max-width: 900px) { .gallery { grid-template-columns: repeat(3, 1fr); } }
   .thumb { position: relative; cursor: pointer; border-radius: 12px; padding: 6px; border: 2px solid transparent; }
-  .thumb:hover { background: #f8fafc; }
-  .thumb.selected { border-color: var(--blue); background: #f8fbff; }
+  .thumb:hover { background: var(--hover); }
+  .thumb.selected { border-color: var(--blue); background: var(--abox-bg); }
   .thumb canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; background: #000; }
   .badge { position: absolute; top: 12px; left: 12px; min-width: 22px; height: 22px; border-radius: 999px; padding: 0 6px;
-           background: rgba(255, 255, 255, 0.92); color: var(--text); font-size: 13px; font-weight: 700;
+           background: var(--badge-bg); color: var(--text); font-size: 13px; font-weight: 700;
            display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
   .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; justify-content: center; }
   .pill { font-size: 14px; padding: 3px 11px; border-radius: 999px; white-space: nowrap; }
-  .pill.R { background: #f5f3ff; color: #6d28d9; }
-  .pill.S { background: #ecfdf5; color: #047857; }
-  .pill.H { background: #fffbeb; color: #b45309; }
-  .pill.F { background: #fdf2f8; color: #be185d; }
-  .thumbTip { position: fixed; z-index: 25; background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 14px;
-              line-height: 1.6; box-shadow: 0 12px 34px rgba(30, 27, 75, 0.22); pointer-events: none; }
+  .pill.R { background: var(--tint-R); color: var(--rot-text); }
+  .pill.S { background: var(--tint-S); color: var(--scl-text); }
+  .pill.H { background: var(--tint-H); color: var(--shr-text); }
+  .pill.F { background: var(--tint-F); color: var(--flip-text); }
+  .thumbTip { position: fixed; z-index: 25; background: var(--pop); color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 14px;
+              line-height: 1.6; border: 1px solid var(--pop-border); box-shadow: 0 12px 34px var(--pop-shadow); pointer-events: none; }
   .thumbTip .k { color: var(--muted); }
-  .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 40; background: #1e293b; color: #fff;
+  .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 40; background: var(--tip-bg); color: var(--tip-text);
            padding: 8px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
   /* origin "+" drawn on top of the picture (not into its pixels) */
   .canvasBox { position: relative; }
@@ -331,12 +446,21 @@
 <body>
 
 <header>
-  <div>
-    <h1>Linear Transformations of an Image</h1>
-    <p class="tagline">A simulation of how image data augmentation creates new training images for machine learning</p>
+  <div class="brand">
+    <div class="logo" role="img" aria-label="Logo: a 3 by 3 grid after a shear and a rotation">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f86f7"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#logoGrad)"/><rect x="0.5" y="0.5" width="39" height="39" rx="9.5" fill="none" stroke="#fff" stroke-opacity="0.22"/><g transform="translate(20 20) rotate(-10) skewX(-17)" fill="#fff"><rect x="-9.4" y="-9.4" width="5.2" height="5.2" rx="1.3" fill-opacity="0.95"/><rect x="-2.6" y="-9.4" width="5.2" height="5.2" rx="1.3" fill-opacity="0.7"/><rect x="4.2" y="-9.4" width="5.2" height="5.2" rx="1.3" fill-opacity="0.95"/><rect x="-9.4" y="-2.6" width="5.2" height="5.2" rx="1.3" fill-opacity="0.7"/><rect x="-2.6" y="-2.6" width="5.2" height="5.2" rx="1.3" fill-opacity="1"/><rect x="4.2" y="-2.6" width="5.2" height="5.2" rx="1.3" fill-opacity="0.7"/><rect x="-9.4" y="4.2" width="5.2" height="5.2" rx="1.3" fill-opacity="0.95"/><rect x="-2.6" y="4.2" width="5.2" height="5.2" rx="1.3" fill-opacity="0.7"/><rect x="4.2" y="4.2" width="5.2" height="5.2" rx="1.3" fill-opacity="0.95"/></g></svg>
+    </div>
+    <div>
+      <h1>Linear Transformations of an Image</h1>
+      <p class="tagline">A simulation of how image data augmentation creates new training images for machine learning</p>
+    </div>
   </div>
   <div class="headRight">
     <span id="testStatus" class="tests"></span>
+    <button type="button" class="btn iconBtn" id="themeBtn" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    </button>
     <button class="btn" id="resetBtn">Reset</button>
     <button class="btn primary" id="augmentBtn">Random augment</button>
     <button type="button" class="help" aria-label="Help: Random augment" data-help="Creates 6 random variations of the same image, like a data augmentation step before training a CNN.">?</button>
@@ -347,15 +471,15 @@
 <details class="card intro" id="intro" open>
   <summary>What is this? <span class="muted">How the computer sees an image, in 3 steps</span></summary>
   <ol class="introSteps">
-    <li><span class="ico" style="background:#eff6ff;color:var(--blue)"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+    <li><span class="ico" style="background:var(--tint-A);color:var(--blue)"><svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
         <rect x="1" y="1" width="4.5" height="4.5" rx="1"/><rect x="6.75" y="1" width="4.5" height="4.5" rx="1" opacity=".55"/><rect x="12.5" y="1" width="4.5" height="4.5" rx="1"/>
         <rect x="1" y="6.75" width="4.5" height="4.5" rx="1" opacity=".55"/><rect x="6.75" y="6.75" width="4.5" height="4.5" rx="1"/><rect x="12.5" y="6.75" width="4.5" height="4.5" rx="1" opacity=".55"/>
         <rect x="1" y="12.5" width="4.5" height="4.5" rx="1"/><rect x="6.75" y="12.5" width="4.5" height="4.5" rx="1" opacity=".55"/><rect x="12.5" y="12.5" width="4.5" height="4.5" rx="1"/></svg></span>
       <span><b>1.</b> Pick an image. To the computer it is a matrix of numbers (see the Image matrix).</span></li>
-    <li><span class="ico" style="background:#f5f3ff;color:var(--rot)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+    <li><span class="ico" style="background:var(--tint-R);color:var(--rot)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
         <rect x="2" y="7" width="8" height="8" rx="1" opacity=".45"/><path d="M8 3.5 L15 2 L16.5 9 L9.5 10.5 Z"/></svg></span>
       <span><b>2.</b> Choose a transformation: rotation, scaling, shear or reflection. Each is a 2x2 matrix, and T(x) = Ax moves every pixel.</span></li>
-    <li><span class="ico" style="background:#ecfdf5;color:var(--scl)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+    <li><span class="ico" style="background:var(--tint-S);color:var(--scl)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
         <rect x="1.5" y="5" width="7" height="7" rx="1"/><rect x="9.5" y="2" width="7" height="7" rx="1" opacity=".55"/><path d="M9 13.5 l2.2 2.2 L16 11"/></svg></span>
       <span><b>3.</b> The result is a new training image with the same label. A CNN trained on many such variations learns to recognize an object even when it is turned, stretched or flipped.</span></li>
   </ol>
@@ -509,17 +633,44 @@
 </div>
 
 <!-- Large view of the table -->
-<dialog id="tableDialog">
+<dialog id="tableDialog" aria-labelledby="dialogTitle">
   <div class="dialogHead">
-    <h2 id="dialogTitle" style="margin:0"></h2>
+    <h2 id="dialogTitle">Image matrix: Original and Transformed</h2>
+    <div class="seg compact" role="radiogroup" aria-label="Channel">
+      <input type="radio" name="bigChannel" id="dGray" value="gray" checked><label for="dGray">Gray</label>
+      <input type="radio" name="bigChannel" id="dR" value="r"><label for="dR">R</label>
+      <input type="radio" name="bigChannel" id="dG" value="g"><label for="dG">G</label>
+      <input type="radio" name="bigChannel" id="dB" value="b"><label for="dB">B</label>
+    </div>
+    <select id="bigSize" aria-label="Table size">
+      <option value="8">8 x 8</option>
+      <option value="16">16 x 16</option>
+      <option value="32">32 x 32</option>
+      <option value="64">64 x 64</option>
+    </select>
     <span class="spacer"></span>
-    <span id="zoomHint" class="small muted"></span>
-    <label class="small muted" for="zoom">Zoom</label>
-    <input type="range" id="zoom" min="1" max="8" step="0.25" value="1">
-    <span id="zoomOut" class="readout" style="width:44px"></span>
-    <button class="btn" id="closeDialog">Close</button>
+    <span class="zoomGroup">
+      <button type="button" class="btn small" id="zoomMinus" aria-label="Zoom out">&minus;</button>
+      <input type="range" id="zoom" min="1" max="16" step="0.25" value="1" aria-label="Zoom">
+      <button type="button" class="btn small" id="zoomPlus" aria-label="Zoom in">+</button>
+      <span id="zoomOut" class="readout" style="width:48px"></span>
+      <button type="button" class="btn small" id="fitBtn">Fit</button>
+    </span>
+    <button type="button" class="btn" id="closeDialog">Close</button>
   </div>
-  <div id="dialogBody" class="dialogBody"><table id="bigTable" class="pixels fit"></table></div>
+  <div class="small muted dialogLabel"><span id="dialogLabel"></span> <span id="zoomHint"></span></div>
+  <div class="dualBody">
+    <section class="panel" aria-label="Original image matrix">
+      <h3>Original</h3>
+      <div class="panelScroll" id="scrollO"><table id="bigTableO" class="pixels fit"></table></div>
+    </section>
+    <section class="panel" aria-label="Transformed image matrix">
+      <h3>Transformed</h3>
+      <div class="panelScroll" id="scrollT"><table id="bigTableT" class="pixels fit"></table></div>
+    </section>
+  </div>
+  <!-- inside the dialog, so it is shown above it -->
+  <div id="dualTip" class="cellTip" hidden></div>
 </dialog>
 
 <!-- Floating helpers: pixel inspector, cell tooltip, thumbnail tooltip, toast -->
@@ -560,7 +711,6 @@
         <div class="row">
           <label>x <input type="number" id="px" value="2" step="any" style="width:80px"></label>
           <label>y <input type="number" id="py" value="2" step="any" style="width:80px"></label>
-          <button class="btn" id="pointBtn">Compute A(x, y)</button>
         </div>
         <div id="pointResult"></div>
         <h3 style="margin:16px 0 8px">Lecture examples</h3>
@@ -582,7 +732,13 @@
   </details>
 </div>
 
-<footer class="foot">Code written with AI assistance and verified by the group. All images are processed in your browser and are never uploaded.</footer>
+<footer class="foot">
+  <p class="credit">Built by Jana Alshammari for the MATH-304 project.
+    <a class="social" href="https://github.com/JanaAlshammari" target="_blank" rel="noopener noreferrer" aria-label="Jana Alshammari on GitHub (opens in a new tab)" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="social" href="https://www.linkedin.com/in/jana-alshammari-516925339" target="_blank" rel="noopener noreferrer" aria-label="Jana Alshammari on LinkedIn (opens in a new tab)" title="LinkedIn"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.5 0h11A2.5 2.5 0 0 1 16 2.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 13.5v-11A2.5 2.5 0 0 1 2.5 0zm1.1 6v7h2.2V6H3.6zm1.1-3.5a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM7.3 6v7h2.2V9.4c0-.95.2-1.85 1.35-1.85 1.15 0 1.15 1.07 1.15 1.9V13h2.2V9.05c0-1.95-.42-3.2-2.7-3.2-1.1 0-1.82.6-2.1 1.15V6H7.3z"/></svg></a>
+  </p>
+  <p>All images are processed in your browser and are never uploaded.</p>
+</footer>
 
 <script>
 // =====================================================================
@@ -1068,12 +1224,20 @@ function blockAverage(ch, n) {
 }
 
 // Color scale per channel: value 0 -> "low" color, value 255 -> "high" color.
-const SCALES = {
+const SCALES_LIGHT = {
   gray: { low: [30, 41, 82],    high: [239, 246, 255] },   // dark blue -> almost white (bright = light, like the picture)
   r:    { low: [255, 247, 247], high: [190, 24, 24] },     // white -> red
   g:    { low: [240, 253, 244], high: [21, 128, 61] },     // white -> green
   b:    { low: [239, 246, 255], high: [29, 78, 216] }      // white -> blue
 };
+// Dark theme: R, G and B start from a dark color (no bright white cells on a dark page). Gray is the same.
+const SCALES_DARK = {
+  gray: { low: [30, 41, 82],    high: [239, 246, 255] },
+  r:    { low: [40, 22, 30],    high: [248, 113, 113] },   // dark -> light red
+  g:    { low: [18, 38, 32],    high: [74, 222, 128] },    // dark -> light green
+  b:    { low: [20, 28, 54],    high: [96, 165, 250] }     // dark -> light blue
+};
+let SCALES = SCALES_LIGHT;   // switched by applyTheme
 
 function scaleColor(channel, v) {
   const s = SCALES[channel];
@@ -1090,12 +1254,13 @@ function luminance(rgb) {
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
 }
 
-// Dark or white text: whichever has the higher contrast with the cell color.
+// Black or white text: whichever has the higher contrast with the cell color.
+// With pure black and white the worst case (a middle color) is still 4.58 : 1.
 function textColorFor(rgb) {
   const L = luminance(rgb);
-  const darkText = (L + 0.05) / (luminance([30, 41, 59]) + 0.05);
+  const blackText = (L + 0.05) / 0.05;
   const whiteText = 1.05 / (L + 0.05);
-  return darkText >= whiteText ? "#1e293b" : "#ffffff";
+  return blackText >= whiteText ? "#000000" : "#ffffff";
 }
 
 function channelName(channel) {
@@ -1158,13 +1323,95 @@ function fitSmallTable() {
   fitTable(el("pixelTable"), box.clientWidth, box.clientHeight, tableN(), 1);
 }
 
-// Expand view: the same fitting for the whole window, times the zoom slider.
-function updateBigSize() {
-  const body = el("dialogBody");
+// ---------- Expand view: Original and Transformed side by side ----------
+let bigData = null;           // { o: original values, t: transformed values, n }
+
+// Both tables get the same cell size: "Fit" (zoom 1) makes the whole table fit in its panel.
+// The panel size is measured with offsetWidth/Height, so a scrollbar does not change the cell size.
+// keepCenter: zooming keeps the same part of the table in the middle of the panel.
+function updateBigSize(keepCenter) {
+  const a = el("scrollO"), b = el("scrollT");
+  const fx = (a.scrollLeft + a.clientWidth / 2) / Math.max(1, a.scrollWidth);
+  const fy = (a.scrollTop + a.clientHeight / 2) / Math.max(1, a.scrollHeight);
   const zoom = Number(el("zoom").value);
-  const showNumbers = fitTable(el("bigTable"), body.clientWidth - 8, body.clientHeight - 8, tableN(), zoom);
+  const w = Math.min(a.offsetWidth, b.offsetWidth) - 4, h = Math.min(a.offsetHeight, b.offsetHeight) - 4;
+  const showNumbers = fitTable(el("bigTableO"), w, h, tableN(), zoom);
+  fitTable(el("bigTableT"), w, h, tableN(), zoom);
+  if (keepCenter) {
+    a.scrollLeft = fx * a.scrollWidth - a.clientWidth / 2;
+    a.scrollTop = fy * a.scrollHeight - a.clientHeight / 2;
+    b.scrollLeft = a.scrollLeft;
+    b.scrollTop = a.scrollTop;
+  }
   el("zoomOut").textContent = "x" + zoom.toFixed(2).replace(/\.?0+$/, "");
-  el("zoomHint").textContent = showNumbers ? "" : "Hover over a cell for its value, or zoom in to read the numbers.";
+  el("zoomHint").textContent = showNumbers ? "" : "Heat map: hover over a cell, or zoom in to read the numbers.";
+}
+
+function setZoom(z) {
+  el("zoom").value = Math.min(16, Math.max(1, Math.round(z * 4) / 4));
+  updateBigSize(true);
+}
+
+// Both tables use the same channel and the same N as the main card.
+function renderBigTables() {
+  const n = tableN();
+  const channel = checkedValue("channel");
+  const exact = quality <= 32;
+  const o = blockAverage(source, n)[channel];
+  const t = blockAverage(transformed, n)[channel];
+  bigData = { o: o, t: t, n: n };
+  renderTable(el("bigTableO"), o, n, channel);
+  renderTable(el("bigTableT"), t, n, channel);
+  document.querySelector('input[name="bigChannel"][value="' + channel + '"]').checked = true;
+  const size = el("bigSize");
+  size.value = String(n);
+  size.disabled = quality <= 32;
+  size.title = el("sizeSelect").title;
+  el("dialogLabel").textContent = channelName(channel) + " channel, " + n + " x " + n +
+    (exact ? " exact pixel values" : " block averages") + ". Hover over a cell to compare the two values.";
+  updateBigSize(false);
+}
+
+// Scrolling one panel scrolls the other; hovering a cell marks the same cell in both tables.
+function setupDualView() {
+  const panes = [el("scrollO"), el("scrollT")];
+  panes.forEach(function (pane, i) {
+    const other = panes[1 - i];
+    pane.addEventListener("scroll", function () {
+      if (other.scrollTop !== pane.scrollTop) other.scrollTop = pane.scrollTop;
+      if (other.scrollLeft !== pane.scrollLeft) other.scrollLeft = pane.scrollLeft;
+    }, { passive: true });
+  });
+  const tables = [el("bigTableO"), el("bigTableT")];
+  const tip = el("dualTip");
+  let hot = [];
+  function clearHot() {
+    hot.forEach(function (td) { td.classList.remove("hot"); });
+    hot = [];
+  }
+  tables.forEach(function (table) {
+    table.addEventListener("mousemove", function (e) {
+      const td = e.target.closest("td");
+      if (!td || bigData === null) { clearHot(); tip.hidden = true; return; }
+      const r = td.parentNode.rowIndex, c = td.cellIndex, i = r * bigData.n + c;
+      clearHot();
+      hot = tables.map(function (t) { return t.rows[r].cells[c]; });
+      hot.forEach(function (cell) { cell.classList.add("hot"); });
+      tip.textContent = "(row " + r + ", col " + c + "): original " + bigData.o[i] + ", transformed " + bigData.t[i];
+      tip.hidden = false;
+      placeFloating(tip, e.clientX, e.clientY, 14);
+    });
+    table.addEventListener("mouseleave", function () { clearHot(); tip.hidden = true; });
+  });
+  el("tableDialog").addEventListener("close", function () { clearHot(); tip.hidden = true; });
+  closeExpandCleanup = function () { clearHot(); tip.hidden = true; };
+}
+
+let closeExpandCleanup = function () {};
+// Close the Expand view (Close button, Escape, click on the dark backdrop).
+function closeExpand() {
+  closeExpandCleanup();
+  el("tableDialog").close();
 }
 
 // The table always comes from the display layer, so picture and table agree.
@@ -1184,12 +1431,7 @@ function renderTables() {
   el("tableLabel").title = el("tableLabel").textContent;
   const s = SCALES[channel];
   el("legend").style.background = "linear-gradient(90deg, rgb(" + s.low.join(",") + "), rgb(" + s.high.join(",") + "))";
-  if (el("tableDialog").open) {
-    renderTable(el("bigTable"), small[channel], n, channel);
-    updateBigSize();
-    el("dialogTitle").textContent = (showOriginal ? "Original" : "Transformed") + " image, " +
-      channelName(channel) + " channel, " + n + " x " + n + (exact ? " exact pixel values" : " block averages");
-  }
+  if (el("tableDialog").open) renderBigTables();
 }
 
 // Keep a floating box (tooltip) next to the point (x, y) and inside the window.
@@ -1330,15 +1572,21 @@ function placeLabel(ctx, text, from, tip, color, taken, W) {
   taken.push(chosen);
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "#fff";
+  ctx.strokeStyle = cssVar("--cv-outline");   // outline in the canvas background color
   ctx.lineWidth = 4;
   ctx.strokeText(text, chosen.x + 3, chosen.y + h / 2);
   ctx.fillStyle = color;
   ctx.fillText(text, chosen.x + 3, chosen.y + h / 2);
 }
 
+// A color from the current theme (CSS variable), for drawing on a canvas.
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 function drawPlane(A) {
   const W = 360;                                     // size in CSS pixels
+  const blue = cssVar("--blue-text"), violet = cssVar("--rot-text"), label = cssVar("--cv-label");
   const ctx = setupHiDPI(el("planeCanvas"), W);
   const dpr = window.devicePixelRatio || 1;
   function snap(v) { return (Math.round(v * dpr) + 0.5) / dpr; }   // thin lines land on whole device pixels
@@ -1353,12 +1601,12 @@ function drawPlane(A) {
   const c = W / 2;
   function toPx(p) { return [c + p[0] * unit, c - p[1] * unit]; }  // y up -> canvas y down
 
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = cssVar("--cv-bg");
   ctx.fillRect(0, 0, W, W);
 
   // thin grid lines at whole numbers
   const n = Math.ceil(extent);
-  ctx.strokeStyle = "#eef0f4";
+  ctx.strokeStyle = cssVar("--cv-grid");
   ctx.lineWidth = 1 / dpr;
   for (let i = -n; i <= n; i++) {
     const x = snap(c + i * unit), y = snap(c - i * unit);
@@ -1366,25 +1614,25 @@ function drawPlane(A) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
   // axes
-  ctx.strokeStyle = "#94a3b8";
+  ctx.strokeStyle = cssVar("--cv-axis");
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, snap(c)); ctx.lineTo(W, snap(c));
   ctx.moveTo(snap(c), 0); ctx.lineTo(snap(c), W);
   ctx.stroke();
-  ctx.fillStyle = "#64748b";
+  ctx.fillStyle = label;
   ctx.font = "13px system-ui, Segoe UI, Arial";
   ctx.textBaseline = "alphabetic";
   ctx.fillText("x1", W - 18, c - 6);
   ctx.fillText("x2", c + 6, 14);
 
-  drawPolygon(ctx, square.map(toPx), "rgba(100, 116, 139, 0.10)", "#94a3b8");
-  drawPolygon(ctx, image.map(toPx), "rgba(37, 99, 235, 0.14)", "#2563eb");
+  drawPolygon(ctx, square.map(toPx), cssVar("--cv-square"), cssVar("--cv-axis"));
+  drawPolygon(ctx, image.map(toPx), cssVar("--cv-image"), blue);
   const o = toPx([0, 0]);
-  drawArrow(ctx, o, toPx([1, 0]), "#64748b");
-  drawArrow(ctx, o, toPx([0, 1]), "#64748b");
-  drawArrow(ctx, o, toPx(image[1]), "#2563eb");
-  drawArrow(ctx, o, toPx(image[3]), "#7c3aed");
+  drawArrow(ctx, o, toPx([1, 0]), label);
+  drawArrow(ctx, o, toPx([0, 1]), label);
+  drawArrow(ctx, o, toPx(image[1]), blue);
+  drawArrow(ctx, o, toPx(image[3]), violet);
 
   // Labels avoid the axes, the axis names and each other.
   const taken = [
@@ -1393,10 +1641,10 @@ function drawPlane(A) {
     { x: W - 22, y: c - 22, w: 22, h: 18 },  // "x1"
     { x: c + 2, y: 0, w: 22, h: 18 }         // "x2"
   ];
-  placeLabel(ctx, "T(e1) = col 1 of A", o, toPx(image[1]), "#2563eb", taken, W);
-  placeLabel(ctx, "T(e2) = col 2 of A", o, toPx(image[3]), "#7c3aed", taken, W);
-  placeLabel(ctx, "e1", o, toPx([1, 0]), "#64748b", taken, W);
-  placeLabel(ctx, "e2", o, toPx([0, 1]), "#64748b", taken, W);
+  placeLabel(ctx, "T(e1) = col 1 of A", o, toPx(image[1]), blue, taken, W);
+  placeLabel(ctx, "T(e2) = col 2 of A", o, toPx(image[3]), violet, taken, W);
+  placeLabel(ctx, "e1", o, toPx([1, 0]), label, taken, W);
+  placeLabel(ctx, "e2", o, toPx([0, 1]), label, taken, W);
 
   el("planeInfo").innerHTML =
     "<b>Gray</b>: unit square, e1 and e2.<br><b class='L-A'>Blue</b>: its image, a parallelogram.<br><br>" +
@@ -1418,12 +1666,14 @@ function drawPolygon(ctx, points, fill, stroke) {
   ctx.stroke();
 }
 
-// Matrix-vector product with every step written out.
+// Matrix-vector product with every step written out. Updates live: on every change of x or y,
+// and on every redraw (sliders, reflection, order, lecture examples, a loaded augment).
+// Decimals and negative numbers are fine; an empty or unfinished number shows a calm hint.
 function renderPoint(A) {
   const x = Number(el("px").value);
   const y = Number(el("py").value);
-  if (el("px").value === "" || el("py").value === "" || isNaN(x) || isNaN(y)) {
-    el("pointResult").innerHTML = '<span class="bad">Please enter two numbers.</span>';
+  if (el("px").value.trim() === "" || el("py").value.trim() === "" || !isFinite(x) || !isFinite(y)) {
+    el("pointResult").innerHTML = '<span class="muted">Type two numbers</span>';
     return;
   }
   const r = applyMatrix(A, [x, y]);
@@ -1931,6 +2181,54 @@ function setupHelp() {
   window.addEventListener("resize", function () { if (helpOwner) placeHelp(helpOwner); });
 }
 
+// ---------- Light and dark mode ----------
+// Default: the system setting. The button choice is saved (if the browser allows storage).
+const THEME_KEY = "math304-theme";
+let themeTimer = null;
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function savedTheme() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return (t === "light" || t === "dark") ? t : null;
+  } catch (e) { return null; }
+}
+
+function applyTheme(theme, animate) {
+  const root = document.documentElement;
+  if (animate) {
+    root.classList.add("themeAnim");
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function () { root.classList.remove("themeAnim"); }, 350);
+  }
+  root.setAttribute("data-theme", theme);
+  SCALES = theme === "dark" ? SCALES_DARK : SCALES_LIGHT;
+  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const btn = el("themeBtn");
+  btn.setAttribute("aria-label", label);
+  btn.title = label;
+  if (source !== null) {      // redraw the table colors and the plane view (the pictures keep their colors)
+    render(false);
+  }
+}
+
+function setupTheme() {
+  applyTheme(currentTheme(), false);
+  el("themeBtn").addEventListener("click", function () {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
+    applyTheme(next, true);
+  });
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = function () { if (savedTheme() === null) applyTheme(mq.matches ? "dark" : "light", true); };
+    if (mq.addEventListener) mq.addEventListener("change", follow); else if (mq.addListener) mq.addListener(follow);
+  }
+}
+
 // ---------- "What is this?" card: open on the first visit, remembers when it was closed ----------
 const INTRO_KEY = "math304-intro-closed";
 function setupIntro() {
@@ -1945,8 +2243,10 @@ function setupIntro() {
 }
 
 function setup() {
+  setupTheme();
   setupIntro();
   setupHelp();
+  setupDualView();
   // Sliders: fast preview while dragging ("input"), full quality on release ("change").
   ["theta", "kx", "ky", "shear"].forEach(function (id) {
     el(id).addEventListener("input", function () {
@@ -1979,7 +2279,6 @@ function setup() {
   });
   window.addEventListener("resize", fitSmallTable);
   setupCellTip(el("pixelTable"));
-  setupCellTip(el("bigTable"));
   document.addEventListener("pointerdown", function (e) {
     if (!e.target.closest(".thumb")) hideThumbTip();      // touch: tap elsewhere closes the tooltip
   });
@@ -1988,13 +2287,32 @@ function setup() {
     el("tableDialog").showModal();
     renderTables();
   });
-  el("zoom").addEventListener("input", updateBigSize);   // only the cell size changes
-  window.addEventListener("resize", function () {
-    if (el("tableDialog").open) updateBigSize();
+  el("zoom").addEventListener("input", function () { updateBigSize(true); });   // only the cell size changes
+  el("zoomPlus").addEventListener("click", function () { setZoom(Number(el("zoom").value) * 1.25); });
+  el("zoomMinus").addEventListener("click", function () { setZoom(Number(el("zoom").value) / 1.25); });
+  el("fitBtn").addEventListener("click", function () { setZoom(1); });
+  // The Expand view has its own channel and size controls; they change the main card too.
+  document.querySelectorAll('input[name="bigChannel"]').forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      document.querySelector('input[name="channel"][value="' + radio.value + '"]').checked = true;
+      renderTables();
+      showInspector();
+    });
   });
-  el("closeDialog").addEventListener("click", function () { el("tableDialog").close(); });
+  el("bigSize").addEventListener("input", function () {
+    N = Number(el("bigSize").value);
+    el("sizeSelect").value = String(N);
+    renderTables();
+  });
+  window.addEventListener("resize", function () {
+    if (el("tableDialog").open) updateBigSize(false);
+  });
+  el("closeDialog").addEventListener("click", closeExpand);
+  el("tableDialog").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeExpand();   // the browser also closes it; this also hides the tooltip at once
+  });
   el("tableDialog").addEventListener("click", function (e) {
-    if (e.target === el("tableDialog")) el("tableDialog").close();   // click on the dark backdrop
+    if (e.target === el("tableDialog")) closeExpand();   // click on the dark backdrop
   });
   setupInspector("originalCanvas");
   setupInspector("transformedCanvas");
@@ -2002,9 +2320,9 @@ function setup() {
     if (e.key === "Escape") hideInspector();
   });
   el("moreTools").addEventListener("toggle", requestRender);
-  el("px").addEventListener("input", requestRender);
-  el("py").addEventListener("input", requestRender);
-  el("pointBtn").addEventListener("click", requestRender);
+  // Point checker: only the result changes, so redraw just that part (instant while typing).
+  el("px").addEventListener("input", function () { renderPoint(currentA); });
+  el("py").addEventListener("input", function () { renderPoint(currentA); });
   el("resetBtn").addEventListener("click", function () { resetControls(); render(false); });
   el("sampleBtn").addEventListener("click", function () {
     el("fileInput").value = "";
